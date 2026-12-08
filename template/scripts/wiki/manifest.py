@@ -148,6 +148,14 @@ def history(cfg):
                                   capture_output=True).returncode != 0:
         return {"base": base or None, "files": [],
                 "note": "기준 커밋이 없어 역사를 만들 수 없음 (git 저장소가 아니거나 첫 실행)"}
+    # base 이후에 키트가 만든 문서 커밋(commit_prefix)이 있으면, 가장 최근 것을 기준으로 삼는다.
+    # 그 커밋에는 지난 update 가 쓴 역사가 이미 들어 있으므로, 그 뒤의 변경만 보면 된다.
+    prefix = cfg.get("commit_prefix", "docs(wiki)")
+    for line in git("log", "--format=%H%x09%s", f"{base}..HEAD").splitlines():
+        h, _, subject = line.partition("\t")
+        if subject.startswith(prefix):
+            base = h
+            break
     s = status(cfg)
     out = []
     for f in s["changed"]:

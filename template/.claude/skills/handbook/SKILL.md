@@ -49,7 +49,8 @@ argument-hint: absorb | init | setup | plan | lint
    - writer들의 `sources_used`로 `{원본 경로: [핸드북 문서 경로, ...]}`를 만들어 `docs/handbook/_absorbed.json`에 쓴다.
    - `python3 scripts/wiki/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다.
    - `python3 scripts/wiki/manifest.py reset --yes`를 실행하고, `python3 scripts/wiki/manifest.py batches --all`(이제 핸드북이 원천이다)로 파이프라인을 다시 돌린 뒤 `python3 scripts/wiki/manifest.py commit`을 실행한다.
-9. **보고**: 핸드북 문서 수(분류별), 다이어그램/이미지 수, 아카이브로 옮긴 원본 수, 위키 파일 수, 사람이 할 일(`TODO(사람)`, `missing_info`)을 보고한다. 커밋을 안내하고, 아카이브가 별도 저장소면 거기서도 커밋하라고 안내한다.
+9. **커밋**: `/wiki`의 **커밋 단계**를 실행한다. 메시지 예: `핸드북 처음 작성 — 문서 N개, 원본 M개 아카이브`.
+10. **보고**: 핸드북 문서 수(분류별), 다이어그램/이미지 수, 아카이브로 옮긴 원본 수, 위키 파일 수, 사람이 할 일(`TODO(사람)`, `missing_info`), 커밋 결과를 보고한다.
 
 중간에 멈췄다가 다시 실행하면: 핸드북 문서가 있고 `docs/handbook/_archive-plan.json`이 남아 있으면 7단계부터 이어서 한다.
 
@@ -61,8 +62,8 @@ argument-hint: absorb | init | setup | plan | lint
 5. **편집**: `handbook-editor`를 시작한다. 작업 지시: 새 문서 목록, 고친 문서 목록, 최근 변경 한 줄 ("YYYY-MM-DD: 메모 N개 반영 — 주요 주제").
 6. **검토 요청**: `git status --short docs/handbook`와 `git diff --stat docs/handbook`를 보여주고, 바뀐 부분을 확인하라고 안내한다 (`git diff docs/handbook`). AskUserQuestion으로 묻는다: 승인 / 되돌리기.
    - **되돌리기**: 이번에 writer와 editor가 고친 파일은 `git restore`, 새로 만든 파일은 삭제한다 (그 밖의 파일은 건드리지 않는다). `python3 scripts/wiki/archive.py cancel`을 실행한다. 메모는 inbox에 그대로 남는다.
-7. **승인되면**: `docs/handbook/_absorbed.json`을 쓴다 (skip된 메모는 빈 목록). `python3 scripts/wiki/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다. 이어서 `/wiki`의 **update** 절차를 그대로 실행한다.
-8. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 아카이브 위치, 위키 갱신 결과, 사람이 할 일을 보고하고 커밋을 안내한다.
+7. **승인되면**: `docs/handbook/_absorbed.json`을 쓴다 (skip된 메모는 빈 목록). `python3 scripts/wiki/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다. 이어서 `/wiki`의 **update** 절차를 그대로 실행한다. update 안의 커밋 단계에서 한 번만 묻는다. 메시지는 absorb 내용으로 쓴다 (예: `메모 3개 반영 — 세션 TTL, 배포 절차`).
+8. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 아카이브 위치, 위키 갱신 결과, 사람이 할 일, 커밋 결과를 보고한다.
 
 ## plan (init 4단계에서 쓴다. 따로 실행해도 된다)
 1. `docs/handbook/_style.md`, `docs/wiki/config.json`, `docs/wiki/_index.md`, `docs/wiki/_conflicts.md`를 읽는다. 위키 파일은 각각 frontmatter와 `## 현재 상태`만 읽는다 (파일마다 앞 40줄 정도).

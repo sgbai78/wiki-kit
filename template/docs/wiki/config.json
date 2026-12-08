@@ -21,6 +21,9 @@
   "archive": "docs/archive",
   "archive_link_base": "",
 
+  "commit_mode": "ask",
+  "commit_prefix": "docs(wiki)",
+
   "agent_wiki": "docs/wiki",
   "handbook": "docs/handbook",
   "batch_chars": 60000,
