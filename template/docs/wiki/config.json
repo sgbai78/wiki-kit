@@ -1,0 +1,29 @@
+{
+  "project": "이 프로젝트를 한 줄로 설명하세요 (예: 사내 결제 게이트웨이 서버)",
+  "audience": "핸드북의 주 독자 (예: 새로 합류한 개발자, 운영 담당자)",
+
+  "init_sources": [
+    "docs/notes/**/*.md"
+  ],
+  "inbox": [
+    "docs/inbox/**/*.md"
+  ],
+  "sources": [
+    "docs/handbook/**/*.md"
+  ],
+  "exclude": [
+    "docs/handbook/_*",
+    "docs/handbook/*README.md",
+    "docs/wiki/**",
+    "docs/archive/**",
+    "**/node_modules/**"
+  ],
+
+  "archive": "docs/archive",
+  "archive_link_base": "",
+
+  "agent_wiki": "docs/wiki",
+  "handbook": "docs/handbook",
+  "batch_chars": 60000,
+  "parallel": 4
+}
