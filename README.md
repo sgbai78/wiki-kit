@@ -5,6 +5,37 @@
 
 Anthropic의 [knowledge-wiki quickstart](https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki)에서 아이디어를 가져왔다 (출처 붙이기, 충돌 보존, 추출 → 검증 → 정리 단계). 별도 API나 클라우드 없이 Claude Code 안에서 돌아가게 바꿨다.
 
+## 빠른 시작
+
+**필요한 것:** Claude Code (CLI, 데스크톱 앱, IDE 확장 중 하나), Python 3, git
+
+명령은 두 종류다. **터미널**에서 치는 셸 명령과, **Claude Code 채팅창**에서 치는 `/` 명령(스킬)이다.
+
+### 처음 한 번 (프로젝트마다)
+
+| 순서 | 어디서 | 명령 | 하는 일 |
+|---|---|---|---|
+| 1 | 터미널 | `git clone https://github.com/sgbai78/wiki-kit.git ~/tools/wiki-kit` | 키트 받기 (PC에 한 번만) |
+| 2 | 터미널 | `~/tools/wiki-kit/install.sh ~/work/my-project` | 프로젝트에 설치 |
+| 3 | 터미널 | `cd ~/work/my-project && claude` | 프로젝트에서 Claude Code 열기 (앱이면 프로젝트 폴더를 연다) |
+| 4 | Claude Code | `/handbook init` | 설정 질문 → 원본 정리 → 핸드북 작성 → 검토 → 승인하면 원본 아카이브, 위키 생성 |
+| 5 | 터미널 | `git add -A && git commit -m "핸드북 생성"` | 커밋 (아카이브가 별도 저장소면 거기서도) |
+
+3번에서 Claude Code는 꼭 **설치한 뒤에 새로** 연다. 이미 열려 있던 세션에서는 `/handbook` 명령이 보이지 않는다.
+
+### 평소
+
+| 상황 | 어디서 | 명령 |
+|---|---|---|
+| 핸드북을 직접 고쳤다 | Claude Code | `/wiki update` |
+| `docs/inbox/`에 작업 메모가 쌓였다 | Claude Code | `/handbook absorb` |
+| 상태 확인 (검사, 반영 안 된 메모 수) | Claude Code / 터미널 | `/handbook lint` / `python3 scripts/wiki/lint.py` |
+| 설정 바꾸기 (원본 폴더, 아카이브 위치 등) | Claude Code | `/handbook setup` |
+| 에이전트 위키를 처음부터 다시 만들기 | Claude Code | `/wiki build` |
+| 키트 최신 버전 받기 | 터미널 | `cd ~/tools/wiki-kit && git pull` |
+
+키트를 업데이트해도 이미 설치한 프로젝트에는 자동으로 반영되지 않는다. 바뀐 파일은 직접 복사한다.
+
 ## 구조
 
 ```mermaid
