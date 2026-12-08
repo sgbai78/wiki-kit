@@ -39,14 +39,15 @@ flowchart LR
 기존 파일은 덮어쓰지 않는다. `CLAUDE.md`가 있으면 안내문을 덧붙인다.
 
 ```
-.claude/skills/handbook/   /handbook 명령 (init, absorb, plan, lint)
+.claude/skills/handbook/   /handbook 명령 (init, absorb, setup, plan, lint)
 .claude/skills/wiki/       /wiki 명령 (update, build, status, lint)
 .claude/agents/            서브에이전트 6개: wiki-extractor, wiki-verifier, wiki-organizer,
                            handbook-writer, handbook-editor, inbox-triager
 scripts/wiki/manifest.py   변경 추적, 배치 나누기, 위키 초기화
 scripts/wiki/archive.py    아카이브 계획, 옮기기 (이미지 포함)
 scripts/wiki/lint.py       깨진 링크, 빠진 출처, 고아 문서, inbox 상태 검사
-docs/wiki/config.json      설정 ← 먼저 고칠 것
+scripts/wiki/setup.py      md 파일 후보 찾기, 설정 저장 (/handbook setup이 사용)
+docs/wiki/config.json      설정 (init이 물어서 채움. 직접 고쳐도 됨)
 docs/wiki/_schema.md       에이전트 위키 규칙
 docs/handbook/_style.md    핸드북 문체, 형식, 출처 규칙
 docs/handbook/_templates/  문서 템플릿 5종 + 완성 예시
@@ -55,10 +56,19 @@ docs/inbox/, docs/archive/ 빈 폴더
 
 스크립트는 Python 3 표준 라이브러리만 쓴다.
 
-## 설정 (`docs/wiki/config.json`)
+## 설정
+
+**직접 고칠 필요는 없다.** `/handbook init`을 처음 실행하면 설정부터 묻는다. 언제든 `/handbook setup`으로 다시 설정할 수 있다.
+1. 프로젝트 안의 md 파일을 폴더별로 보여주고, 정리할 원본 폴더를 고르게 한다. 코드 폴더의 README나 루트의 README, CHANGELOG 같은 안내 문서는 기본으로 뺀다.
+2. 아카이브 위치를 묻는다: 프로젝트 안 `docs/archive` 또는 별도 저장소 경로.
+3. 핸드북 독자와 프로젝트 한 줄 설명을 묻는다. 설명은 README를 읽고 초안을 제안한다.
+4. 답한 내용을 `docs/wiki/config.json`에 저장하고, 잡힌 파일 수를 보여준다.
+
+직접 고치고 싶으면 `docs/wiki/config.json`을 편집한다. 키는 아래와 같다.
 
 | 키 | 뜻 | 예 |
 |---|---|---|
+| `configured` | 설정을 마쳤는지. `false`면 init이 setup부터 실행한다 | `true` |
 | `project` | 프로젝트 한 줄 설명 | |
 | `audience` | 핸드북 독자 | "새로 합류한 백엔드 개발자" |
 | `init_sources` | **처음 한 번** 정리할 기존 원본 위치 | `["docs/notes/**/*.md", "notes/**/*.md"]` |
@@ -69,24 +79,24 @@ docs/inbox/, docs/archive/ 빈 폴더
 
 **별도 아카이브 저장소를 쓰려면:**
 1. 아카이브 저장소를 프로젝트 옆에 clone한다 (`../myproj-archive`).
-2. `archive`에 그 경로를 적는다.
+2. setup에서 아카이브 위치를 물을 때 그 경로를 적는다.
 3. 웹 주소가 있으면 `archive_link_base`에 적는다. 없으면 각주가 `원본 2026-11/x.md`처럼 링크 없는 글자로 남는다.
 4. 옮긴 뒤에는 두 저장소에서 각각 커밋한다. 스크립트가 알려준다.
 
 ## 처음 한 번: `/handbook init`
 
-1. `config.json`에서 `project`, `audience`, `init_sources`, `archive`를 고친다.
-2. Claude Code를 새로 열고 `/handbook init`을 실행한다. 진행 순서는 이렇다.
-   1. 원본 수와 사용량을 알려주고 진행할지 묻는다.
-   2. 원본에서 임시 에이전트 위키를 만든다. 사실 추출, 원본과 대조, 충돌 정리를 여기서 한다.
-   3. 핸드북 문서 계획(`docs/handbook/_plan.md`)을 보여준다. 고친 뒤 다시 실행해도 된다.
-   4. 문서를 작성하고, 대문, 분류, 용어집을 만든다.
-   5. **검토를 요청한다.** `docs/handbook/README.md`부터 열어 확인한다.
-   6. 승인하면 원본을 아카이브로 옮기고, 에이전트 위키를 핸드북 기준으로 다시 만든다.
+1. 프로젝트에서 Claude Code를 새로 열고 `/handbook init`을 실행한다. 진행 순서는 이렇다.
+   1. 설정이 안 되어 있으면 설정부터 묻는다 (위 '설정').
+   2. 원본 수와 사용량을 알려주고 진행할지 묻는다.
+   3. 원본에서 임시 에이전트 위키를 만든다. 사실 추출, 원본과 대조, 충돌 정리를 여기서 한다.
+   4. 핸드북 문서 계획(`docs/handbook/_plan.md`)을 보여준다. 고친 뒤 다시 실행해도 된다.
+   5. 문서를 작성하고, 대문, 분류, 용어집을 만든다.
+   6. **검토를 요청한다.** `docs/handbook/README.md`부터 열어 확인한다.
+   7. 승인하면 원본을 아카이브로 옮기고, 에이전트 위키를 핸드북 기준으로 다시 만든다.
       보류하면 원본은 그대로 남는다. 나중에 다시 실행하면 검토 단계부터 이어서 한다.
-3. 커밋한다 (아카이브가 별도 저장소면 거기서도).
+2. 커밋한다 (아카이브가 별도 저장소면 거기서도).
 
-init은 두 번 추출한다 (원본에서 한 번, 완성된 핸드북에서 한 번). 그래서 처음에는 사용량이 크다. 원본이 많으면 `init_sources`를 일부 폴더로 좁혀서 먼저 시험해 본다.
+init은 두 번 추출한다 (원본에서 한 번, 완성된 핸드북에서 한 번). 그래서 처음에는 사용량이 크다. 원본이 많으면 setup에서 폴더를 하나만 골라 먼저 시험해 본다.
 
 ## 평소
 

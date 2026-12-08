@@ -24,5 +24,5 @@ else
   echo "  CLAUDE.md: 위키 안내문 추가"
 fi
 echo "완료: $copied개 복사, $skipped개 건너뜀"
-echo "다음: $DEST/docs/wiki/config.json 의 project, audience, init_sources, archive 를 고친 뒤"
-echo "      Claude Code를 새로 열고 /handbook init"
+echo "다음: 이 프로젝트에서 Claude Code를 새로 열고 /handbook init"
+echo "      (정리할 원본 폴더, 아카이브 위치 등은 init이 물어봅니다)"
