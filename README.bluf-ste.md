@@ -9,7 +9,33 @@
 
 *이 문서는 BLUF 구조와 ASD-STE100 문장 규칙으로 쓴 비교용 버전이다. 내용은 [README.md](README.md)와 같다.*
 
-## 1. 용어
+## 1. 이 키트는 무엇인가
+
+이 키트는 Claude Code용 문서 정리 도구다. 프로젝트에 설치하면 Claude Code에 `/handbook`, `/wiki` 명령이 생긴다.
+
+### 1.1 해결하는 문제
+
+LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 가지 문제가 있다.
+- 사람이 쓴 문서가 아니어서 읽기 어렵다.
+- 같은 내용이 여러 파일에 흩어져 있다.
+- 메모끼리 내용이 다르다. 어느 쪽이 맞는지 알기 어렵다.
+
+### 1.2 만드는 것
+
+| 결과물 | 독자 | 내용 |
+|---|---|---|
+| 핸드북 | 사람 | 백과사전형 문서. 다이어그램, 이미지, 상황별 안내, 각주 출처가 있다 |
+| 에이전트 위키 | Claude 세션 | 짧은 사실 목록. 사실마다 출처가 있다 |
+
+정리가 끝난 원본 메모는 아카이브로 옮긴다. Claude는 원본 메모의 내용을 지우거나 고치지 않는다.
+
+### 1.3 동작 방식
+
+- 이 키트는 Claude Code의 스킬과 서브에이전트로 동작한다. MCP 서버나 별도 API 키가 필요 없다.
+- Claude Code에 로그인한 계정의 사용량을 쓴다.
+- 보조 스크립트 4개는 Python 3로 동작한다. 스크립트는 Claude를 호출하지 않는다.
+
+## 2. 용어
 
 이 문서는 아래 용어만 쓴다. 같은 대상에 다른 이름을 쓰지 않는다.
 
@@ -23,65 +49,102 @@
 | 터미널 | 셸 명령을 입력하는 창 | |
 | 채팅창 | Claude Code에서 `/` 명령을 입력하는 창 | |
 
-## 2. 처음 시작하기
+## 3. 처음 시작하기
 
-### 2.1 필요한 것
+### 3.1 필요한 것
 
 - Claude Code (CLI, 데스크톱 앱, IDE 확장 중 하나)
 - Python 3
 - git
 
-### 2.2 절차
+### 3.2 절차
 
 1. 터미널에서 키트를 받는다. PC마다 한 번만 한다.
-   `git clone https://github.com/sgbai78/wiki-kit.git ~/tools/wiki-kit`
+   ```bash
+   git clone https://github.com/sgbai78/wiki-kit.git ~/tools/wiki-kit
+   ```
 2. 터미널에서 프로젝트에 키트를 설치한다.
-   `~/tools/wiki-kit/install.sh ~/work/my-project`
-3. 프로젝트 폴더에서 Claude Code를 새로 연다.
-   `cd ~/work/my-project && claude`
-4. 채팅창에 `/handbook init`을 입력한다.
+   ```bash
+   ~/tools/wiki-kit/install.sh ~/work/my-project
+   ```
+3. 프로젝트 폴더에서 Claude Code를 새로 연다. 데스크톱 앱이면 프로젝트 폴더를 연다.
+   ```bash
+   cd ~/work/my-project && claude
+   ```
+
+   > **주의: Claude Code를 새로 여십시오.** 설치 전에 연 세션은 `/handbook` 명령을 모릅니다.
+
+4. 채팅창에 아래 명령을 입력한다.
+   ```
+   /handbook init
+   ```
 5. 질문에 답한다. 질문은 4개다: 원본 메모 폴더, 아카이브 위치, 핸드북 독자, 프로젝트 설명.
+
+   > **주의: 처음에는 폴더 하나만 고르십시오.** `init`은 원본 메모를 두 번 읽습니다. 그래서 사용량이 큽니다.
+
 6. 핸드북 문서 계획을 확인한다. 계획 파일은 `docs/handbook/_plan.md`다.
 7. 핸드북을 검토한다. `docs/handbook/README.md`부터 연다.
 8. 결과가 맞으면 "승인"을 고른다. Claude가 원본 메모를 아카이브로 옮긴다. 그 다음 에이전트 위키를 만든다.
 9. 터미널에서 커밋한다.
-   `git add -A && git commit -m "핸드북 생성"`
+   ```bash
+   git add -A && git commit -m "핸드북 생성"
+   ```
 10. 아카이브가 별도 저장소면 그 저장소에서도 커밋한다.
 
-> **주의: 3단계에서 Claude Code를 새로 여십시오.** 설치 전에 연 세션은 `/handbook` 명령을 모릅니다.
-
-> **주의: 처음에는 폴더 하나로 시험하십시오.** `init`은 원본 메모를 두 번 읽습니다. 그래서 사용량이 큽니다.
-
-## 3. 평소에 쓰기
+## 4. 평소에 쓰기
 
 | 상황 | 위치 | 명령 |
 |---|---|---|
-| 핸드북을 고쳤다 | 채팅창 | `/wiki update` |
-| inbox에 메모가 있다 | 채팅창 | `/handbook absorb` |
-| 상태를 확인한다 | 채팅창 | `/handbook lint` |
-| 상태를 확인한다 (Claude 없이) | 터미널 | `python3 scripts/wiki/lint.py` |
-| 설정을 바꾼다 | 채팅창 | `/handbook setup` |
-| 에이전트 위키를 다시 만든다 | 채팅창 | `/wiki build` |
-| 키트의 새 버전을 받는다 | 터미널 | `cd ~/tools/wiki-kit && git pull` |
+| 핸드북을 고쳤을 때 | 채팅창 | `/wiki update` |
+| inbox에 메모가 있을 때 | 채팅창 | `/handbook absorb` |
+| 상태 확인 방법 | 채팅창 | `/handbook lint` |
+| 상태 확인 방법 (Claude 없이) | 터미널 | `python3 scripts/wiki/lint.py` |
+| 설정 변경 방법 | 채팅창 | `/handbook setup` |
+| 에이전트 위키를 다시 만들 때 | 채팅창 | `/wiki build` |
+| 키트 새 버전 받는 방법 | 터미널 | `cd ~/tools/wiki-kit && git pull` |
 
-### 3.1 inbox 메모를 핸드북에 넣기
+### 4.1 inbox 메모를 핸드북에 넣기
 
-1. 채팅창에 `/handbook absorb`를 입력한다.
+1. 채팅창에 아래 명령을 입력한다.
+   ```
+   /handbook absorb
+   ```
 2. 반영 계획을 확인한다. 계획에는 고칠 문서, 새 문서, 넣지 않을 메모가 있다.
-3. 변경 내용을 검토한다. 터미널에서 `git diff docs/handbook`를 실행한다.
+3. 터미널에서 변경 내용을 검토한다.
+   ```bash
+   git diff docs/handbook
+   ```
 4. 결과가 맞으면 "승인"을 고른다. Claude가 메모를 아카이브로 옮긴다. 그 다음 에이전트 위키를 고친다.
 5. 결과가 틀리면 "되돌리기"를 고른다. Claude가 핸드북을 원래대로 되돌린다. 메모는 inbox에 남는다.
 
-### 3.2 핸드북을 직접 고치기
+### 4.2 핸드북을 직접 고치기
 
-1. 핸드북 문서를 연다.
-2. 내용을 고친다.
-3. 사실이 바뀌었으면 이전 내용을 `## 역사` 섹션으로 옮긴다. 날짜를 같이 쓴다.
-4. 채팅창에 `/wiki update`를 입력한다.
+1. 핸드북 문서를 고친다.
+2. 터미널에서 커밋한다. 커밋 메시지에 바꾼 이유를 쓴다. 이유는 역사 항목에 들어간다.
+   ```bash
+   git commit -am "세션 TTL을 60분으로 변경: 모바일 재로그인 불만"
+   ```
+3. 채팅창에 아래 명령을 입력한다.
+   ```
+   /wiki update
+   ```
+4. 문서의 `## 역사`에 추가된 항목을 확인한다. Claude가 git diff를 읽고 사실이 바뀐 부분만 기록한다. 오타 수정과 문장 다듬기는 기록하지 않는다.
+5. 터미널에서 다시 커밋한다.
+   ```bash
+   git commit -am "핸드북 역사 갱신"
+   ```
+
+`## 역사` 항목의 예:
+
+```markdown
+- **2026-12-08**: 세션 TTL이 30분에서 60분으로 바뀌었다. (커밋 a1b2c3d: 세션 TTL을 60분으로 변경: 모바일 재로그인 불만)
+```
+
+> **참고: `## 역사`를 직접 쓴 문서는 자동 기록을 건너뜁니다.** 같은 내용이 두 번 기록되지 않게 하기 위해서입니다.
 
 > **참고:** 키트의 새 버전은 설치한 프로젝트에 자동으로 들어가지 않습니다. 바뀐 파일을 직접 복사하십시오.
 
-## 4. 구조
+## 5. 구조
 
 ```mermaid
 flowchart LR
@@ -97,14 +160,14 @@ flowchart LR
 
 | 위치 | 역할 | 수정하는 주체 |
 |---|---|---|
-| 핸드북 | 기준 문서. 다이어그램, 이미지, 각주 출처가 있다 | 사람, `/handbook absorb` |
+| 핸드북 | 기준 문서. 다이어그램, 이미지, 각주 출처가 있다 | 사람, `/handbook absorb`, `/wiki update` (역사만) |
 | 에이전트 위키 | 짧은 사실 목록. 사실마다 핸드북 출처가 있다 | `/wiki update`만 |
 | inbox | 새 메모 | 사람, Claude 세션 |
 | 아카이브 | 원본 메모. 핸드북 각주가 이 파일을 가리킨다 | 스크립트만 |
 
 Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter만 붙인다. frontmatter 항목은 `date`, `archived`, `original_path`, `absorbed_into`다.
 
-## 5. 설치되는 파일
+## 6. 설치되는 파일
 
 `install.sh`는 아래 파일을 프로젝트에 복사한다. 이미 있는 파일은 덮어쓰지 않는다. `CLAUDE.md`에는 안내문을 덧붙인다.
 
@@ -112,20 +175,18 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 |---|---|
 | `.claude/skills/handbook/` | `/handbook` 명령: init, absorb, setup, plan, lint |
 | `.claude/skills/wiki/` | `/wiki` 명령: update, build, status, lint |
-| `.claude/agents/` | 서브에이전트 6개 |
-| `scripts/wiki/manifest.py` | 바뀐 파일을 찾는다. 파일을 배치로 나눈다 |
+| `.claude/agents/` | 서브에이전트 7개 |
+| `scripts/wiki/manifest.py` | 바뀐 파일을 찾는다. 파일을 배치로 나눈다. 역사용 git diff를 만든다 |
 | `scripts/wiki/archive.py` | 원본 메모를 아카이브로 옮긴다. 이미지도 복사한다 |
 | `scripts/wiki/lint.py` | 깨진 링크, 빠진 출처, 고아 문서를 찾는다 |
 | `scripts/wiki/setup.py` | md 파일 후보를 찾는다. 설정을 저장한다 |
 | `docs/wiki/config.json` | 설정 파일 |
 | `docs/wiki/_schema.md` | 에이전트 위키 규칙 |
-| `docs/handbook/_style.md` | 핸드북 문체 규칙 |
+| `docs/handbook/_style.md` | 핸드북 문체 규칙. BLUF와 STE 규칙이 들어 있다 |
 | `docs/handbook/_templates/` | 문서 템플릿 5개, 완성 예시 1개 |
 | `docs/inbox/`, `docs/archive/` | 빈 폴더 |
 
-스크립트는 Python 3 표준 라이브러리만 쓴다. 스크립트는 Claude를 호출하지 않는다.
-
-## 6. 설정
+## 7. 설정
 
 `config.json`을 직접 고치지 않아도 된다. `/handbook init`이 처음에 질문으로 설정한다. 설정을 바꾸려면 `/handbook setup`을 실행한다.
 
@@ -142,14 +203,17 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 | `archive` | 아카이브 위치. 프로젝트 밖이어도 된다 | `"../myproj-archive"` |
 | `archive_link_base` | 아카이브의 웹 주소. 있으면 각주가 링크가 된다 | `"https://git.company.com/..."` |
 
-### 6.1 별도 저장소를 아카이브로 쓰기
+### 7.1 별도 저장소를 아카이브로 쓰기
 
-1. 아카이브 저장소를 프로젝트 옆 폴더에 clone한다. 예: `../myproj-archive`
-2. 설정 질문에서 아카이브 위치로 그 경로를 입력한다.
+1. 아카이브 저장소를 프로젝트 옆 폴더에 clone한다.
+   ```bash
+   git clone <아카이브 저장소 주소> ../myproj-archive
+   ```
+2. 설정 질문에서 아카이브 위치로 `../myproj-archive`를 입력한다.
 3. 웹 주소가 있으면 `archive_link_base`에 입력한다. 웹 주소가 없으면 각주는 링크 없는 글자로 남는다.
 4. 원본 메모를 옮긴 뒤 두 저장소에서 각각 커밋한다.
 
-## 7. Claude 세션이 에이전트 위키를 읽는 순서
+## 8. Claude 세션이 에이전트 위키를 읽는 순서
 
 설치 후 `CLAUDE.md`에 규칙이 들어간다. Claude 세션은 이 규칙에 따라 아래 순서로 찾는다.
 
@@ -161,22 +225,24 @@ Claude 세션은 출처를 같이 말한다. `CONFLICT` 표시가 있는 사실�
 
 > **참고: 중요한 작업에서는 "위키를 확인하고 진행해"라고 입력하십시오.** Claude 세션은 관련이 있다고 판단할 때만 에이전트 위키를 읽습니다.
 
-## 8. 조정
+## 9. 조정
 
-| 목적 | 고칠 파일 |
+| 할 일 | 고칠 파일 |
 |---|---|
-| 사용량을 줄인다 | `.claude/agents/*.md`의 `model:` 값. 추출과 작성 에이전트는 바꾸지 않는다 |
-| 병렬 수를 바꾼다 | `config.json`의 `parallel` |
-| 배치 크기를 바꾼다 | `config.json`의 `batch_chars` |
-| 문체를 바꾼다 | `_style.md`, `_templates/` |
-| 핸드북 분류를 바꾼다 | `_style.md` 3장, `handbook/SKILL.md`의 plan |
-| 에이전트 위키 분류를 바꾼다 | `_schema.md` 1장 |
+| 사용량 줄이기 | `.claude/agents/*.md`의 `model:` 값. 추출과 작성 에이전트는 바꾸지 않는다 |
+| 병렬 수 바꾸기 | `config.json`의 `parallel` |
+| 배치 크기 바꾸기 | `config.json`의 `batch_chars` |
+| 문체 바꾸기 | `_style.md`, `_templates/` |
+| 핸드북 분류 바꾸기 | `_style.md` 3장, `handbook/SKILL.md`의 plan |
+| 에이전트 위키 분류 바꾸기 | `_schema.md` 1장 |
 
-## 9. 주의 사항
+## 10. 주의 사항
 
 > **경고: 핸드북 변경 내용을 반드시 검토하십시오.** 핸드북은 기준 문서입니다. Claude가 잘못 쓴 내용을 승인하면, 그 내용이 기준이 됩니다.
 
 > **경고: 비밀정보가 있는 메모는 설정에서 제외하십시오.** Claude Code는 원본 메모를 모델에 보냅니다. 회사의 AI 사용 정책을 따르십시오.
+
+> **주의: `/wiki update` 후에 커밋하십시오.** 역사 기록은 마지막 `/wiki update` 이후의 git diff를 기준으로 합니다. 커밋하지 않고 다시 고치면 역사가 빠질 수 있습니다.
 
 > **주의: `lint.py` 결과를 확인하십시오.** 추출 에이전트들은 같은 파일을 동시에 고칩니다. 그래서 내용이 빠질 수 있습니다.
 
@@ -185,6 +251,6 @@ Claude 세션은 출처를 같이 말한다. `CONFLICT` 표시가 있는 사실�
 - **Mermaid.** GitHub, GitLab, Obsidian, VS Code는 Mermaid를 그림으로 보여준다. 다른 뷰어에서는 `mmdc`로 SVG 파일을 만든다.
 - **CI.** `lint.py`는 Claude 없이 실행된다. CI에 넣을 수 있다.
 
-## 10. 출처
+## 11. 출처
 
 이 키트는 Anthropic의 [knowledge-wiki quickstart](https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki)에서 방법을 가져왔다. 가져온 방법은 3가지다: 사실마다 출처 붙이기, 충돌 보존하기, 추출 → 검증 → 정리 순서. 이 키트는 별도 API 없이 Claude Code 안에서 실행된다.

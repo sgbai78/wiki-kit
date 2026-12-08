@@ -33,10 +33,17 @@ argument-hint: update | build | status | lint
 
 ## update (평소)
 1. `python3 scripts/wiki/manifest.py status`를 실행한다. 모두 0이면 "변경 없음"이라고 말하고 끝낸다.
-2. `python3 scripts/wiki/manifest.py batches`로 새 문서와 바뀐 문서의 배치를 받아 파이프라인을 돌린다. `state: changed`가 extractor에게 수정 모드를 알려준다.
-3. **삭제된 핸드북 문서**가 있으면 organizer에게 이렇게 지시한다: "이 원본만 출처로 가진 사실은 삭제하고, 다른 출처도 있는 사실은 그 출처만 남긴다. 파일에 남는 사실이 없으면 파일을 지우고 링크를 정리한다." 핸드북은 기준 문서이므로, 거기서 지운 것은 위키에서도 지운다.
-4. 추출이 모두 성공했으면 `python3 scripts/wiki/manifest.py commit`을 실행한다.
-5. 반영한 핸드북 문서와 바뀐 위키 파일 수, 충돌 수, 남은 경고를 짧게 보고한다.
+2. **역사 기록**: `python3 scripts/wiki/manifest.py history`를 실행한다.
+   - `files`의 문서마다, `touches_history`가 `false`면 `handbook-historian`을 시작한다 (병렬 규칙은 파이프라인과 같다). 작업 지시에는 그 문서의 항목 JSON 전체와 오늘 날짜를 넣는다.
+   - `touches_history`가 `true`면 건너뛴다. absorb나 사람이 이미 `## 역사`를 쓴 문서다.
+   - `note`가 있으면 (git 저장소가 아니거나 첫 실행) 역사 기록을 건너뛰고, 그 이유를 보고에 한 줄 쓴다.
+   - historian이 실패하면 기록만 하고 넘어간다. 역사가 빠져도 위키 갱신은 진행한다.
+   - historian이 문서를 고쳤으므로, 다음 단계의 배치는 고친 뒤의 내용으로 만든다.
+3. `python3 scripts/wiki/manifest.py batches`로 새 문서와 바뀐 문서의 배치를 받아 파이프라인을 돌린다. `state: changed`가 extractor에게 수정 모드를 알려준다.
+4. **삭제된 핸드북 문서**가 있으면 organizer에게 이렇게 지시한다: "이 원본만 출처로 가진 사실은 삭제하고, 다른 출처도 있는 사실은 그 출처만 남긴다. 파일에 남는 사실이 없으면 파일을 지우고 링크를 정리한다." 핸드북은 기준 문서이므로, 거기서 지운 것은 위키에서도 지운다.
+5. 추출이 모두 성공했으면 `python3 scripts/wiki/manifest.py commit`을 실행한다. 이 명령은 현재 git 커밋도 기록한다. 다음 역사 기록은 이 커밋 이후의 변경만 본다.
+6. 짧게 보고한다: 반영한 핸드북 문서, `## 역사`에 추가한 항목 수 (문서별), 바뀐 위키 파일 수, 충돌 수, 남은 경고.
+   역사를 추가한 문서가 있으면 "역사 항목을 확인하고 함께 커밋하세요"라고 안내한다.
 
 ## build (전체 다시 만들기)
 위키가 많이 꼬였거나 스키마를 바꿨을 때 쓴다.

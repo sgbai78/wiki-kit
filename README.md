@@ -54,7 +54,7 @@ flowchart LR
 
 | 위치 | 역할 | 누가 고치나 |
 |---|---|---|
-| `docs/handbook/` | **기준 문서.** 백과사전형, 다이어그램, 이미지, 상황별 안내, 각주 출처 | 사람이 직접, 또는 `/handbook absorb` |
+| `docs/handbook/` | **기준 문서.** 백과사전형, 다이어그램, 이미지, 상황별 안내, 각주 출처 | 사람이 직접, `/handbook absorb`, `/wiki update`(역사만) |
 | `docs/wiki/` | 에이전트용. 짧은 사실 줄, 줄마다 핸드북 출처 | `/wiki update`만 |
 | `docs/inbox/` | 아직 반영 안 된 작업 메모 | 사람, Claude 세션 |
 | 아카이브 | 반영이 끝난 원본. 핸드북 각주가 가리키는 근거 | 스크립트만 (옮기기만 하고 내용은 안 바꿈) |
@@ -72,9 +72,9 @@ flowchart LR
 ```
 .claude/skills/handbook/   /handbook 명령 (init, absorb, setup, plan, lint)
 .claude/skills/wiki/       /wiki 명령 (update, build, status, lint)
-.claude/agents/            서브에이전트 6개: wiki-extractor, wiki-verifier, wiki-organizer,
-                           handbook-writer, handbook-editor, inbox-triager
-scripts/wiki/manifest.py   변경 추적, 배치 나누기, 위키 초기화
+.claude/agents/            서브에이전트 7개: wiki-extractor, wiki-verifier, wiki-organizer,
+                           handbook-writer, handbook-editor, handbook-historian, inbox-triager
+scripts/wiki/manifest.py   변경 추적, 배치 나누기, 위키 초기화, 역사용 git diff
 scripts/wiki/archive.py    아카이브 계획, 옮기기 (이미지 포함)
 scripts/wiki/lint.py       깨진 링크, 빠진 출처, 고아 문서, inbox 상태 검사
 scripts/wiki/setup.py      md 파일 후보 찾기, 설정 저장 (/handbook setup이 사용)
@@ -140,7 +140,7 @@ init은 두 번 추출한다 (원본에서 한 번, 완성된 핸드북에서 �
 
 - Claude 세션들은 `CLAUDE.md` 규칙에 따라, 새로 알게 된 것을 `docs/inbox/YYYY-MM-DD-주제.md`로 남긴다.
 - absorb에서 되돌리기를 고르면 이번에 고친 핸드북 파일만 원래대로 돌아가고, 메모는 inbox에 그대로 남는다.
-- 핸드북에서 사실을 바꿀 때는 예전 내용을 `## 역사`로 옮긴다 (`_style.md` 8장). 에이전트 위키가 변경 이력을 가져간다.
+- 핸드북을 직접 고친 뒤 커밋하고 `/wiki update`를 실행하면, git diff를 읽어서 사실이 바뀐 부분을 `## 역사`에 자동으로 기록한다. 커밋 메시지에 이유를 쓰면 이유도 남는다. update 후에는 다시 커밋한다.
 - `/wiki update`는 LLM 서브에이전트가 바뀐 핸드북 문서만 다시 읽는 작업이다. 스크립트만으로 끝나지는 않지만, 바뀐 문서만 처리하므로 가볍다.
 
 ## 세션들이 위키를 참고하는 방식
@@ -159,7 +159,7 @@ init은 두 번 추출한다 (원본에서 한 번, 완성된 핸드북에서 �
 |---|---|
 | 사용량 줄이기 | `.claude/agents/*.md`의 `model:`. 추출, 작성은 품질에 직접 영향을 주니 나머지부터 `haiku`로 |
 | 병렬 실행 수, 배치 크기 | `config.json`의 `parallel`, `batch_chars` |
-| 문체, 문서 형식 | `_style.md`, `_templates/`, `_templates/예시-항목.md` |
+| 문체, 문서 형식 (BLUF, STE 규칙 포함) | `_style.md`, `_templates/`, `_templates/예시-항목.md` |
 | 핸드북 분류 | `_style.md` 3장, `handbook/SKILL.md`의 plan |
 | 에이전트 위키 분류 | `_schema.md` 1장 |
 

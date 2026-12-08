@@ -17,4 +17,4 @@
 ### 기록하는 방법
 - 작업하면서 새로 알게 된 사실, 결정, 해결한 문제는 `docs/inbox/`에 md 메모로 남긴다. 파일 이름은 `YYYY-MM-DD-주제.md`로 하고, 맨 위에 날짜와 관련 작업을 적는다. 핸드북 반영은 사용자가 `/handbook absorb`로 한다.
 - `docs/wiki/`와 아카이브는 직접 고치지 않는다.
-- `docs/handbook/`은 사용자가 고쳐 달라고 할 때만 고친다. `_style.md`를 따르고, 바뀐 사실은 `## 역사`로 옮긴다. 고친 뒤에는 `/wiki update`가 필요하다고 알린다.
+- `docs/handbook/`은 사용자가 고쳐 달라고 할 때만 고친다. `_style.md`를 따른다. `## 역사`는 쓰지 않는다 (`/wiki update`가 git diff로 기록한다). 고친 뒤에는 커밋하고 `/wiki update`를 실행하라고 알린다.
