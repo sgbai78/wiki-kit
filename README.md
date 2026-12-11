@@ -113,7 +113,8 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 | 상태 확인 방법 (Claude 없이) | 터미널 | `python3 scripts/handbook/lint.py` |
 | 설정 변경 방법 | 채팅창 | `/handbook setup` |
 | 키트 새 버전 받는 방법 | 터미널 | [4.4](#44-키트-새-버전-받기) |
-| 새 작성 규칙을 이미 쓴 문서에 적용할 때 | 채팅창 | `/handbook restyle <규칙 번호>` |
+| 새 작성 규칙을 이미 쓴 문서에 적용할 때 | 채팅창 | `/handbook restyle` |
+| 설치된 키트 버전 확인 방법 | 터미널 | `python3 scripts/handbook/lint.py`의 '키트' 항목 |
 
 ### 4.1 새 메모를 핸드북에 넣기
 
@@ -209,10 +210,14 @@ git config alias.lc 'log --oneline --invert-grep --grep=^docs(handbook)'
    ```
    **확인:** 바뀐 파일 목록과, 설치된 버전 이후의 키트 변경 내역(`CHANGELOG.md`)이 출력된다.
 3. `.kit-new` 파일이 있으면 원래 파일과 비교한다. 필요한 부분을 원래 파일로 옮기고 `.kit-new` 파일을 지운다.
-4. 변경 내역에 "기존 문서 갱신"이 있으면 채팅창에서 그 명령을 실행한다. 예: `/handbook restyle 1.8`
+4. 출력 끝에 "이미 쓴 문서에 적용할 작성 규칙"이 있으면 채팅창에서 아래 명령을 실행한다. 설치 명령이 그 규칙을 `docs/handbook/_restyle.json`에 적어 두었으므로 규칙 번호는 쓰지 않는다. 특정 규칙만 다시 적용하려면 `/handbook restyle 1.8`처럼 번호를 붙인다.
+   ```
+   /handbook restyle
+   ```
 5. 키트 파일을 문서 변경과 따로 커밋한다.
    ```bash
    git add .claude scripts/handbook docs/handbook/_style.md docs/handbook/_templates CLAUDE.md
+   git add docs/handbook/_restyle.json  # 파일이 생겼을 때만
    git commit -m "chore: 핸드북 키트 갱신"
    ```
 
@@ -273,6 +278,7 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 | `scripts/handbook/config.py` | 다른 스크립트가 같이 쓰는 설정 읽기 |
 | `scripts/handbook/kit-manifest.json` | 설치한 키트 버전과 파일별 해시. 설치 명령이 갱신할 때 쓴다. 직접 고치지 않는다 |
 | `docs/handbook/_config.json` | 설정 파일 |
+| `docs/handbook/_restyle.json` | 이미 쓴 문서에 아직 적용하지 않은 작성 규칙. 키트를 갱신할 때 생기고, `/handbook restyle`이 비운다 |
 | `docs/handbook/_style.md` | 핸드북 작성 규칙. BLUF와 STE 규칙, 한 사실 한 문서 규칙, 사실이 바뀔 때의 처리 기준이 있다 |
 | `docs/handbook/_templates/` | 문서 템플릿 5개, 완성 예시 1개 |
 | `docs/inbox/`, `docs/archive/`, `docs/handbook/assets/` | 빈 폴더 |

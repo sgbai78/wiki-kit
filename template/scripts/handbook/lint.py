@@ -172,6 +172,16 @@ def lint_handbook(cfg):
     return rep
 
 
+def print_kit(cfg):
+    manifest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit-manifest.json")
+    restyle = os.path.join(cfg["handbook"], "_restyle.json")
+    version = json.load(open(manifest, encoding="utf-8"))["version"] if os.path.exists(manifest) else "?"
+    pending = json.load(open(restyle, encoding="utf-8"))["pending"] if os.path.exists(restyle) else []
+    print(f"\n== 키트 ==\n  설치된 버전 v{version}")
+    if pending:
+        print(f"  이미 쓴 문서에 적용하지 않은 작성 규칙: {', '.join(pending)} → /handbook restyle")
+
+
 def main():
     cfg = load_config()
     rep = lint_handbook(cfg)
@@ -180,6 +190,7 @@ def main():
     print(f"\n== inbox ==\n  반영 안 된 메모 {len(inbox)}개" + (" → /handbook absorb" if inbox else ""))
     if os.path.exists(os.path.join(cfg["handbook"], "_archive-plan.json")):
         print("  진행 중인 아카이브 계획이 있음 (_archive-plan.json): absorb/init 이 중간에 멈췄을 수 있다")
+    print_kit(cfg)
     sys.exit(1 if rep.errors else 0)
 
 

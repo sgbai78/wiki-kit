@@ -1,6 +1,6 @@
 ---
 name: handbook-writer
-description: 핸드북(docs/handbook) 문서 한 편을 쓰거나 갱신한다. init 모드는 기존 원본 메모로 새 문서를 쓰고, absorb 모드는 inbox 메모의 내용을 기존 문서에 반영한다. restyle 모드는 기존 문서에 작성 규칙 하나를 적용한다. /handbook 스킬이 문서마다 하나씩 실행한다. 직접 호출하지 않는다.
+description: 핸드북(docs/handbook) 문서 한 편을 쓰거나 갱신한다. init 모드는 기존 원본 메모로 새 문서를 쓰고, absorb 모드는 inbox 메모의 내용을 기존 문서에 반영한다. restyle 모드는 기존 문서에 지정한 작성 규칙을 적용한다. /handbook 스킬이 문서마다 하나씩 실행한다. 직접 호출하지 않는다.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: inherit
 ---
@@ -37,9 +37,9 @@ model: inherit
 6. `updated`를 오늘로 바꾸고, frontmatter `archived_sources`에 반영한 메모의 ref를 추가한다. 기존 각주 번호는 바꾸지 않는다. 새 각주는 그 문서에서 가장 큰 번호 다음 번호를 쓴다 (`_style.md` 6장).
 
 ## 모드 3: restyle (작성 규칙 적용)
-작업 지시: 대상 문서 경로, 적용할 규칙 번호, 그 규칙의 점검 문구에 걸린 줄 번호.
+작업 지시: 대상 문서 경로, 적용할 규칙 번호 목록, 규칙별로 점검 문구에 걸린 줄 번호.
 1. 대상 문서를 끝까지 읽는다.
-2. 지시받은 규칙에 맞지 않는 문장만 고치거나 지운다. 걸린 줄부터 보고, 걸리지 않은 줄도 그 규칙에 어긋나면 고친다. 다른 규칙의 위반은 고치지 않는다.
+2. 지시받은 규칙들에 맞지 않는 문장만 고치거나 지운다. 걸린 줄부터 보고, 걸리지 않은 줄도 그 규칙에 어긋나면 고친다. 다른 규칙의 위반은 고치지 않는다.
 3. 사실을 바꾸지 않는다. 남는 문장의 값, 이름, 각주는 그대로 둔다. 지운 문장에만 쓰이던 각주는 정의도 지운다. 각주 번호는 바꾸지 않는다.
 4. 규칙이 예외로 둔 문장은 남긴다.
 5. `updated`와 `archived_sources`는 바꾸지 않는다. 아래 '쓰는 법'은 적용하지 않는다.
@@ -73,4 +73,4 @@ model: inherit
 init과 absorb 모드는 아래 JSON 한 줄만 답한다:
 {"path": "<저장 경로>", "mode": "init|absorb", "new_file": <true|false>, "sources_used": [<실제로 근거로 쓴 원본 또는 메모 경로>], "code_checked": <코드와 대조해서 원본과 다르게 쓴 서술 수>, "diagrams": <수>, "images": <수>, "todo_for_humans": <TODO(사람) 수>, "warnings": <WARNING 알림 수>, "missing_info": ["<쓰고 싶었지만 근거가 없던 것, 최대 3개>"]}
 restyle 모드는 아래 JSON 한 줄만 답한다:
-{"path": "<대상 경로>", "mode": "restyle", "rule": "<규칙 번호>", "edited": <고친 문장 수>, "removed": <지운 문장 수>, "examples": ["<고치기 전 문장> → <고친 문장 또는 (삭제)>", 최대 3개]}
+{"path": "<대상 경로>", "mode": "restyle", "rules": ["<규칙 번호>"], "edited": <고친 문장 수>, "removed": <지운 문장 수>, "examples": ["<고치기 전 문장> → <고친 문장 또는 (삭제)>", 최대 3개]}

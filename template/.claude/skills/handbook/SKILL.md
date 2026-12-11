@@ -1,12 +1,12 @@
 ---
 name: handbook
-description: 프로젝트 핸드북(docs/handbook, 사람과 에이전트가 함께 읽는 기준 문서)을 관리한다. /handbook setup 은 정리할 원본 폴더, 아카이브 위치 등을 물어서 설정한다 (init이 처음에 자동으로 실행한다). /handbook init 은 처음 한 번 기존 원본 메모를 정리해서 핸드북을 만들고 원본을 아카이브로 보낸다. /handbook absorb 는 docs/inbox 의 새 메모를 핸드북에 반영하고 아카이브로 보낸다. /handbook restyle <규칙 번호> 는 이미 쓴 문서에 작성 규칙 하나를 적용한다. /handbook plan, /handbook lint.
+description: 프로젝트 핸드북(docs/handbook, 사람과 에이전트가 함께 읽는 기준 문서)을 관리한다. /handbook setup 은 정리할 원본 폴더, 아카이브 위치 등을 물어서 설정한다 (init이 처음에 자동으로 실행한다). /handbook init 은 처음 한 번 기존 원본 메모를 정리해서 핸드북을 만들고 원본을 아카이브로 보낸다. /handbook absorb 는 docs/inbox 의 새 메모를 핸드북에 반영하고 아카이브로 보낸다. /handbook restyle 은 키트를 갱신한 뒤 이미 쓴 문서에 새 작성 규칙을 적용한다 (규칙 번호를 주면 그 규칙만). /handbook plan, /handbook lint.
 disable-model-invocation: true
-argument-hint: absorb | init | setup | restyle <규칙 번호> | plan | lint
+argument-hint: absorb | init | setup | restyle [규칙 번호] | plan | lint
 ---
 # /handbook: 핸드북 (기준 문서)
 
-인자: `$ARGUMENTS` (없으면 `lint`를 실행한다. `configured`가 false면 `init`을, inbox에 메모가 있으면 `absorb`를 권한다)
+인자: `$ARGUMENTS` (없으면 `lint`를 실행한다. `configured`가 false면 `init`을, inbox에 메모가 있으면 `absorb`를, `docs/handbook/_restyle.json`에 규칙이 있으면 `restyle`을 권한다)
 
 ```
 처음 한 번:  기존 원본 ─init─▶ 핸드북 + 목차(_toc.md) + 원본은 아카이브로
@@ -67,15 +67,15 @@ argument-hint: absorb | init | setup | restyle <규칙 번호> | plan | lint
 7. **승인되면**: `docs/handbook/_absorbed.json`을 쓴다 (skip된 메모는 빈 목록). `python3 scripts/handbook/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다. 이어서 **커밋 단계**를 실행한다. 메시지는 absorb 내용으로 쓴다 (예: `메모 3개 반영 — 세션 TTL, 배포 절차`).
 8. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 아카이브 위치, 사람이 할 일, 커밋 결과를 보고한다.
 
-## restyle <규칙 번호> (이미 쓴 문서에 작성 규칙 하나를 적용)
-키트를 갱신한 뒤 키트의 `CHANGELOG.md`가 "기존 문서 갱신"으로 이 명령을 안내하면 실행한다. 사실은 바꾸지 않고 문장만 고친다.
-1. 인자에서 규칙 번호를 받는다 (예: `1.8`). 없으면 `docs/handbook/_style.md`의 절 제목 목록을 보여주고 묻는다.
-2. `_style.md`에서 그 규칙 절을 읽는다. 절의 **점검** 줄에 따옴표로 묶인 문구가 있으면, 문구마다 `docs/handbook/`을 검색해서 대상 문서와 걸린 줄 번호를 모은다. `_`로 시작하는 파일은 뺀다. 따옴표로 묶인 문구가 없으면 모든 문서가 대상이다.
-3. 대상 문서와 문서별로 걸린 줄 수를 표로 보여준다. 문서마다 writer를 하나씩 실행한다고 알리고, 진행할지 묻는다 (AskUserQuestion: 진행 / 그만두기).
-4. **작성**: 대상 문서마다 `handbook-writer`를 **restyle 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(restyle), 대상 경로, 규칙 번호, 2단계에서 걸린 줄 번호.
+## restyle [규칙 번호] (이미 쓴 문서에 작성 규칙 적용)
+키트를 갱신하면 설치 명령이 이미 쓴 문서에 다시 적용할 규칙을 `docs/handbook/_restyle.json`의 `pending`에 적는다. 이 명령은 그 규칙을 적용한다. 사실은 바꾸지 않고 문장만 고친다.
+1. 적용할 규칙을 정한다. 인자로 규칙 번호를 받았으면 (예: `1.8`) 그 규칙만 적용한다. 인자가 없으면 `_restyle.json`의 `pending`을 모두 적용한다. 파일이 없거나 `pending`이 비어 있으면 "적용할 규칙 없음"이라고 말하고 끝낸다.
+2. `docs/handbook/_style.md`에서 규칙마다 그 절을 읽는다. 절의 **점검** 줄에 따옴표로 묶인 문구가 있으면, 문구마다 `docs/handbook/`을 검색해서 대상 문서와 걸린 줄 번호를 모은다. `_`로 시작하는 파일은 뺀다. 따옴표로 묶인 문구가 없는 규칙은 모든 문서가 대상이다.
+3. 대상 문서와 문서별로 걸린 규칙과 줄 수를 표로 보여준다. 문서마다 writer를 하나씩 실행한다고 알리고, 진행할지 묻는다 (AskUserQuestion: 진행 / 그만두기).
+4. **작성**: 대상 문서마다 `handbook-writer`를 **restyle 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(restyle), 대상 경로, 규칙 번호 목록, 규칙별로 2단계에서 걸린 줄 번호. 한 문서에 여러 규칙이 걸렸으면 writer 하나에 모두 준다.
 5. `python3 scripts/handbook/toc.py`와 `python3 scripts/handbook/lint.py`를 실행한다.
 6. **검토 요청**: writer들의 결과(고친 문장 수, 예시), lint 결과, `git diff --stat docs/handbook`를 보여준다. AskUserQuestion으로 묻는다: 승인 / 되돌리기. 되돌리기는 이번에 writer가 고친 파일만 `git restore`한다.
-7. **승인되면**: **커밋 단계**를 실행한다. 메시지 예: `작성 규칙 1.8 적용 — 문서 6개`.
+7. **승인되면**: 적용한 규칙을 `_restyle.json`의 `pending`에서 지운다. `pending`이 비면 파일을 지운다. 이어서 **커밋 단계**를 실행한다. 메시지 예: `작성 규칙 1.8, 1.6 적용 — 문서 6개`.
 8. **보고**: 고친 문서 수, 고치거나 지운 문장 수, 커밋 결과를 보고한다.
 
 ## plan (init 4단계에서 쓴다. 따로 실행해도 된다)

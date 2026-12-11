@@ -19,6 +19,8 @@ TEMPLATE = os.path.join(KIT, "template")
 CHANGELOG = os.path.join(KIT, "CHANGELOG.md")
 MANIFEST = "scripts/handbook/kit-manifest.json"
 CONFIG = "docs/handbook/_config.json"
+RESTYLE = "docs/handbook/_restyle.json"
+RESTYLE_CMD = re.compile(r"/handbook restyle ([\d.]+)")
 SECTION_FILE = "CLAUDE.handbook.md"
 SECTION_KEY = "CLAUDE.md#프로젝트 문서"
 SECTION_HEADING = re.compile(r"^## 프로젝트 문서(와 위키)?\s*$", re.M)
@@ -164,12 +166,19 @@ def main():
         print("바뀐 파일 없음")
     if result["conflict"]:
         print("\n.kit-new 파일을 원래 파일과 비교해서 필요한 부분을 옮긴 뒤, .kit-new 파일을 지우세요.")
-    new_entries = [text for v, text in entries if v > installed]
-    if new_entries and (installed or os.path.exists("docs/handbook/README.md")):
+    has_handbook = os.path.exists("docs/handbook/README.md")
+    new_entries = [text for v, text in reversed(entries) if v > installed]
+    if new_entries and (installed or has_handbook):
         print(f"\n== 키트 변경 내역 (v{installed} 이후) ==" if installed else "\n== 키트 변경 내역 ==")
-        print("\n\n".join(reversed(new_entries)))
+        print("\n\n".join(new_entries))
+    rules = [r for text in new_entries for r in RESTYLE_CMD.findall(text)]
+    if rules and has_handbook:
+        pending = json.loads(read(RESTYLE))["pending"] if os.path.exists(RESTYLE) else []
+        pending += [r for r in dict.fromkeys(rules) if r not in pending]
+        write(RESTYLE, json.dumps({"pending": pending}, ensure_ascii=False) + "\n")
+        print(f"\n이미 쓴 문서에 적용할 작성 규칙: {', '.join(pending)} → 채팅창에서 /handbook restyle")
     print(f"\n완료 (키트 v{latest}). 바뀐 키트 파일은 문서 변경과 따로 커밋하세요.")
-    if not installed and not os.path.exists("docs/handbook/README.md"):
+    if not installed and not has_handbook:
         print("다음: 이 프로젝트에서 Claude Code를 새로 열고 /handbook init")
 
 
