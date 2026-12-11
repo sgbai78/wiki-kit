@@ -18,7 +18,9 @@ from config import list_files, load_config  # noqa: E402
 from toc import is_current, toc_path  # noqa: E402
 
 LINK = re.compile(r"!?\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-FENCE = re.compile(r"^(```|~~~).*?^\1", re.S | re.M)
+FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.S | re.M)
+FOOTNOTE_REF = re.compile(r"\[\^([\w-]+)\](?!:)")
+FOOTNOTE_DEF = re.compile(r"^\[\^([\w-]+)\]: (.*)$", re.M)
 # _style.md 1.7: 절차와 상황 안내 절은 한 문서에만 둔다.
 OWNED_HEADING = re.compile(r"^#{2,4} (.+(방법|때))\s*$")
 
@@ -45,6 +47,16 @@ def links_in(body):
         if re.match(r"^[a-z]+:", target) or target.startswith("#"):
             continue
         yield m.group(0).startswith("!"), target.split("#")[0]
+
+
+def footnote_problems(text):
+    body = re.sub(r"`[^`\n]*`", "", FENCE.sub("", text))
+    refs = set(FOOTNOTE_REF.findall(body))
+    defs = [label for label, _ in FOOTNOTE_DEF.findall(body)]
+    out = [f"[^{x}] 정의 없음" for x in sorted(refs - set(defs))]
+    out += [f"[^{x}] 쓰이지 않음" for x in sorted(set(defs) - refs)]
+    out += [f"[^{x}] 정의 중복" for x in sorted({d for d in defs if defs.count(d) > 1})]
+    return out
 
 
 def sections(body):
@@ -123,6 +135,8 @@ def lint_handbook(cfg):
                 rep.err(f, f"{'이미지' if is_img else '링크'} 대상 없음 → {target}")
             elif not is_img:
                 inbound[path] += 1
+        for problem in footnote_problems(body):
+            rep.err(f, f"각주 {problem}")
         diagrams += body.count("```mermaid")
         images += len(re.findall(r"!\[[^\]]*\]\(", body))
         if f == home:

@@ -60,7 +60,7 @@ argument-hint: absorb | init | setup | plan | lint
 2. **분류**: 계획의 메모들을 글자 수 합이 `config.batch_chars`를 넘지 않게 묶고, 묶음마다 `inbox-triager`를 시작한다.
 3. **반영 계획**: triager 결과를 대상 문서별로 모은다. 새 문서 제안 가운데 같은 주제는 하나로 합친다. 같은 사실이 두 문서에 배정됐으면 그 사실을 주로 다루는 문서 하나에만 배정하고, 다른 문서는 링크만 하게 한다. 사용자에게 표로 보여준다: 고칠 기존 문서(반영할 주제 요약), 새 문서, 반영하지 않는 메모(이유). 진행할지 묻는다.
 4. **작성**: 대상 문서마다 `handbook-writer`를 **absorb 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(absorb), 대상 경로, 새 문서 여부, 종류, 템플릿 경로, 반영할 메모 경로와 메모별 주제 요약과 kind(add/change/conflict), 전체 문서 목록, 오늘 날짜.
-5. **편집**: `handbook-editor`를 시작한다. 작업 지시: 새 문서 목록, 고친 문서 목록, 최근 변경 한 줄 ("YYYY-MM-DD: 메모 N개 반영 — 주요 주제").
+5. **편집**: `handbook-editor`를 시작한다. 작업 지시: 새 문서 목록, 고친 문서 목록, 최근 변경 한 줄 ("YYYY-MM-DD: 메모 N개 반영 — 주요 주제"). N은 실제로 반영한 메모 수이고, skip한 메모는 세지 않는다.
 6. **검토 요청**: `git status --short docs/handbook`와 `git diff --stat docs/handbook`를 보여주고, 바뀐 부분을 확인하라고 안내한다 (`git diff docs/handbook`). AskUserQuestion으로 묻는다: 승인 / 되돌리기.
    - **되돌리기**: 이번에 writer와 editor가 고친 파일은 `git restore`, 새로 만든 파일은 삭제한다 (그 밖의 파일은 건드리지 않는다). `python3 scripts/handbook/archive.py cancel`을 실행한다. 메모는 inbox에 그대로 남는다.
 7. **승인되면**: `docs/handbook/_absorbed.json`을 쓴다 (skip된 메모는 빈 목록). `python3 scripts/handbook/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다. 이어서 **커밋 단계**를 실행한다. 메시지는 absorb 내용으로 쓴다 (예: `메모 3개 반영 — 세션 TTL, 배포 절차`).
