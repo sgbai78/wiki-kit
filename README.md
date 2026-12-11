@@ -112,7 +112,8 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 | 상태 확인 방법 | 채팅창 | `/handbook lint` |
 | 상태 확인 방법 (Claude 없이) | 터미널 | `python3 scripts/handbook/lint.py` |
 | 설정 변경 방법 | 채팅창 | `/handbook setup` |
-| 키트 새 버전 받는 방법 | 터미널 | `cd ~/tools/wiki-kit && git pull` |
+| 키트 새 버전 받는 방법 | 터미널 | [4.4](#44-키트-새-버전-받기) |
+| 새 작성 규칙을 이미 쓴 문서에 적용할 때 | 채팅창 | `/handbook restyle <규칙 번호>` |
 
 ### 4.1 새 메모를 핸드북에 넣기
 
@@ -194,7 +195,40 @@ git config alias.lc 'log --oneline --invert-grep --grep=^docs(handbook)'
 
 > **참고: 이력을 저장소 단위로 완전히 나누려면 `docs/`를 별도 저장소로 만들고 git submodule로 연결하십시오.** 경로가 같아서 키트는 그대로 동작합니다. 단점이 있습니다. 코드와 문서를 한 커밋으로 묶을 수 없고, 팀원이 submodule 사용법을 알아야 합니다.
 
-> **참고:** 키트의 새 버전은 설치한 프로젝트에 자동으로 들어가지 않습니다. 바뀐 파일을 직접 복사하십시오.
+### 4.4 키트 새 버전 받기
+
+키트를 갱신하려면 설치 명령을 다시 실행한다. 프로젝트에서 고치지 않은 키트 파일은 새 버전으로 바뀐다. 프로젝트에서 고친 파일은 그대로 남고, 새 버전이 옆에 `<파일>.kit-new`로 생긴다.
+
+1. 키트를 최신으로 받는다.
+   ```bash
+   cd ~/tools/wiki-kit && git pull
+   ```
+2. 프로젝트에 설치 명령을 다시 실행한다.
+   ```bash
+   ~/tools/wiki-kit/install.sh ~/work/my-project
+   ```
+   **확인:** 바뀐 파일 목록과, 설치된 버전 이후의 키트 변경 내역(`CHANGELOG.md`)이 출력된다.
+3. `.kit-new` 파일이 있으면 원래 파일과 비교한다. 필요한 부분을 원래 파일로 옮기고 `.kit-new` 파일을 지운다.
+4. 변경 내역에 "기존 문서 갱신"이 있으면 채팅창에서 그 명령을 실행한다. 예: `/handbook restyle 1.8`
+5. 키트 파일을 문서 변경과 따로 커밋한다.
+   ```bash
+   git add .claude scripts/handbook docs/handbook/_style.md docs/handbook/_templates CLAUDE.md
+   git commit -m "chore: 핸드북 키트 갱신"
+   ```
+
+설치 명령은 `scripts/handbook/kit-manifest.json`에 지난번에 적용한 키트 파일의 해시를 기록한다. 다시 실행하면 파일마다 아래처럼 처리한다.
+
+| 프로젝트 파일의 상태 | 처리 |
+|---|---|
+| 없음 | 새로 복사한다 |
+| 지난번에 적용한 키트 내용과 같음 (고치지 않음) | 새 버전으로 바꾼다 |
+| 프로젝트에서 고쳤고, 키트도 바뀜 | 그대로 두고 `<파일>.kit-new`를 만든다 |
+| 프로젝트에서 고쳤고, 키트는 바뀌지 않음 | 그대로 둔다 |
+| 키트에서 빠졌고, 프로젝트에서 고치지 않음 | 지운다 |
+
+- `CLAUDE.md`는 "## 프로젝트 문서" 절만 같은 기준으로 처리한다. 고친 절이면 새 버전이 `CLAUDE.md.kit-new`에 생긴다.
+- `_config.json`은 바꾸지 않는다. 키트에 새 설정 키가 생기면 그 키만 기본값으로 더한다.
+- 기록 파일이 없는 프로젝트(이 기능 전에 설치한 프로젝트)는 키트와 다른 파일을 모두 "프로젝트에서 고친 파일"로 본다.
 
 ## 5. 구조
 
@@ -222,11 +256,11 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 
 ## 6. 설치되는 파일
 
-`install.sh`는 아래 파일을 프로젝트에 복사한다. 이미 있는 파일은 덮어쓰지 않는다. `CLAUDE.md`에는 안내문(`template/CLAUDE.handbook.md`)을 덧붙인다.
+`install.sh`는 아래 파일을 프로젝트에 복사한다. `CLAUDE.md`에는 안내문(`template/CLAUDE.handbook.md`)을 덧붙인다. 다시 실행하면 [4.4](#44-키트-새-버전-받기)의 기준으로 갱신한다.
 
 | 파일 | 역할 |
 |---|---|
-| `.claude/skills/handbook/` | `/handbook` 명령: init, absorb, setup, plan, lint |
+| `.claude/skills/handbook/` | `/handbook` 명령: init, absorb, restyle, setup, plan, lint |
 | `.claude/agents/handbook-writer.md` | 문서 한 편을 쓰거나 고친다. init에서는 원본을 코드와 대조한다 |
 | `.claude/agents/inbox-triager.md` | 메모의 주제를 나누고, 주제마다 맡을 문서를 정한다 |
 | `.claude/agents/handbook-editor.md` | 대문, 분류 목차, 용어집, `_toc.md`를 만들고 링크를 정리한다 |
@@ -237,6 +271,7 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 | `scripts/handbook/commit.py` | 문서 변경만 골라 커밋한다 |
 | `scripts/handbook/setup.py` | md 파일 후보를 찾는다. 설정을 저장한다 |
 | `scripts/handbook/config.py` | 다른 스크립트가 같이 쓰는 설정 읽기 |
+| `scripts/handbook/kit-manifest.json` | 설치한 키트 버전과 파일별 해시. 설치 명령이 갱신할 때 쓴다. 직접 고치지 않는다 |
 | `docs/handbook/_config.json` | 설정 파일 |
 | `docs/handbook/_style.md` | 핸드북 작성 규칙. BLUF와 STE 규칙, 한 사실 한 문서 규칙, 사실이 바뀔 때의 처리 기준이 있다 |
 | `docs/handbook/_templates/` | 문서 템플릿 5개, 완성 예시 1개 |

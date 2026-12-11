@@ -1,8 +1,8 @@
 ---
 name: handbook
-description: 프로젝트 핸드북(docs/handbook, 사람과 에이전트가 함께 읽는 기준 문서)을 관리한다. /handbook setup 은 정리할 원본 폴더, 아카이브 위치 등을 물어서 설정한다 (init이 처음에 자동으로 실행한다). /handbook init 은 처음 한 번 기존 원본 메모를 정리해서 핸드북을 만들고 원본을 아카이브로 보낸다. /handbook absorb 는 docs/inbox 의 새 메모를 핸드북에 반영하고 아카이브로 보낸다. /handbook plan, /handbook lint.
+description: 프로젝트 핸드북(docs/handbook, 사람과 에이전트가 함께 읽는 기준 문서)을 관리한다. /handbook setup 은 정리할 원본 폴더, 아카이브 위치 등을 물어서 설정한다 (init이 처음에 자동으로 실행한다). /handbook init 은 처음 한 번 기존 원본 메모를 정리해서 핸드북을 만들고 원본을 아카이브로 보낸다. /handbook absorb 는 docs/inbox 의 새 메모를 핸드북에 반영하고 아카이브로 보낸다. /handbook restyle <규칙 번호> 는 이미 쓴 문서에 작성 규칙 하나를 적용한다. /handbook plan, /handbook lint.
 disable-model-invocation: true
-argument-hint: absorb | init | setup | plan | lint
+argument-hint: absorb | init | setup | restyle <규칙 번호> | plan | lint
 ---
 # /handbook: 핸드북 (기준 문서)
 
@@ -12,6 +12,7 @@ argument-hint: absorb | init | setup | plan | lint
 처음 한 번:  기존 원본 ─init─▶ 핸드북 + 목차(_toc.md) + 원본은 아카이브로
 평소:       inbox 메모 ─absorb─▶ 핸드북 반영 + 목차 갱신 + 메모는 아카이브로
             사람이 핸드북 직접 수정 ─▶ toc.py, lint.py 실행
+키트 갱신 뒤: 이미 쓴 문서 ─restyle─▶ 새 작성 규칙 적용
 ```
 
 핸드북은 사람과 에이전트가 같이 읽는다. 에이전트는 `docs/handbook/_toc.md`(문서 frontmatter로 만든 목차)에서 문서를 고르고, 문서의 필요한 절만 읽는다. 따로 만드는 에이전트용 문서는 없다.
@@ -66,6 +67,17 @@ argument-hint: absorb | init | setup | plan | lint
 7. **승인되면**: `docs/handbook/_absorbed.json`을 쓴다 (skip된 메모는 빈 목록). `python3 scripts/handbook/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다. 이어서 **커밋 단계**를 실행한다. 메시지는 absorb 내용으로 쓴다 (예: `메모 3개 반영 — 세션 TTL, 배포 절차`).
 8. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 아카이브 위치, 사람이 할 일, 커밋 결과를 보고한다.
 
+## restyle <규칙 번호> (이미 쓴 문서에 작성 규칙 하나를 적용)
+키트를 갱신한 뒤 키트의 `CHANGELOG.md`가 "기존 문서 갱신"으로 이 명령을 안내하면 실행한다. 사실은 바꾸지 않고 문장만 고친다.
+1. 인자에서 규칙 번호를 받는다 (예: `1.8`). 없으면 `docs/handbook/_style.md`의 절 제목 목록을 보여주고 묻는다.
+2. `_style.md`에서 그 규칙 절을 읽는다. 절의 **점검** 줄에 따옴표로 묶인 문구가 있으면, 문구마다 `docs/handbook/`을 검색해서 대상 문서와 걸린 줄 번호를 모은다. `_`로 시작하는 파일은 뺀다. 따옴표로 묶인 문구가 없으면 모든 문서가 대상이다.
+3. 대상 문서와 문서별로 걸린 줄 수를 표로 보여준다. 문서마다 writer를 하나씩 실행한다고 알리고, 진행할지 묻는다 (AskUserQuestion: 진행 / 그만두기).
+4. **작성**: 대상 문서마다 `handbook-writer`를 **restyle 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(restyle), 대상 경로, 규칙 번호, 2단계에서 걸린 줄 번호.
+5. `python3 scripts/handbook/toc.py`와 `python3 scripts/handbook/lint.py`를 실행한다.
+6. **검토 요청**: writer들의 결과(고친 문장 수, 예시), lint 결과, `git diff --stat docs/handbook`를 보여준다. AskUserQuestion으로 묻는다: 승인 / 되돌리기. 되돌리기는 이번에 writer가 고친 파일만 `git restore`한다.
+7. **승인되면**: **커밋 단계**를 실행한다. 메시지 예: `작성 규칙 1.8 적용 — 문서 6개`.
+8. **보고**: 고친 문서 수, 고치거나 지운 문장 수, 커밋 결과를 보고한다.
+
 ## plan (init 4단계에서 쓴다. 따로 실행해도 된다)
 1. `docs/handbook/_style.md`, `docs/handbook/_config.json`, init 3단계의 분류 결과를 읽는다. 분류 결과가 없으면 원본마다 제목 줄(`^#`)과 앞 20줄만 읽는다.
 2. 핸드북 문서 목록을 설계한다. **원본 파일과 1:1로 대응시키지 않는다.** 주제 단위로 묶는다.
@@ -79,7 +91,7 @@ argument-hint: absorb | init | setup | plan | lint
 3. `docs/handbook/_plan.md`에 쓴다: `| 경로 | 제목 | 종류 | 근거 (원본 경로와 주제) | 한 줄 목적 |` 표. 그 아래에 `## 사람에게 필요한 것`(스크린샷, 아무도 모르는 정보 등)을 쓴다.
 4. 분류별 문서 수와 제목 목록을 보여준다.
 
-## 커밋 단계 (init, absorb가 같이 쓴다)
+## 커밋 단계 (init, absorb, restyle이 같이 쓴다)
 문서 변경을 코드 변경과 섞지 않고 따로 커밋한다.
 1. `python3 scripts/handbook/commit.py preview`를 실행한다. `doc_changes`와 `archive_changes`가 모두 비어 있으면 이 단계를 끝낸다. `doc_changes`에는 아카이브로 옮겨져 사라진 원본도 들어 있다.
 2. 커밋 메시지를 만든다. 형식은 `<한 줄 요약>`이다 (접두어 `commit_prefix`는 스크립트가 붙인다).
