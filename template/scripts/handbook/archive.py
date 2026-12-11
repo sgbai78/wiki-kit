@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """핸드북에 반영된 원본 메모를 아카이브로 옮긴다.
 
-  python3 scripts/wiki/archive.py plan [--init]   옮길 파일과 아카이브 경로(ref)를 정해 계획 파일에 기록
-  python3 scripts/wiki/archive.py show            계획 보기
-  python3 scripts/wiki/archive.py move [--absorbed docs/handbook/_absorbed.json] [--dry-run]
-  python3 scripts/wiki/archive.py cancel          계획 파일 삭제 (아무것도 옮기지 않음)
+  python3 scripts/handbook/archive.py plan [--init]   옮길 파일과 아카이브 경로(ref)를 정해 계획 파일에 기록
+  python3 scripts/handbook/archive.py show            계획 보기
+  python3 scripts/handbook/archive.py move [--absorbed docs/handbook/_absorbed.json] [--dry-run]
+  python3 scripts/handbook/archive.py cancel          계획 파일 삭제 (아무것도 옮기지 않음)
 
 plan          : inbox(config.inbox)의 파일. --init 이면 처음 정리할 기존 원본(config.init_sources).
 ref           : 아카이브 안의 경로 (예: 2026-11/auth-session.md). 핸드북 각주가 이 값을 쓴다.
@@ -25,7 +25,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from manifest import file_date, list_files, load_config  # noqa: E402
+from config import file_date, list_files, load_config  # noqa: E402
 
 IMAGE = re.compile(r"(!\[[^\]]*\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
 

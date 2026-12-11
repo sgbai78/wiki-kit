@@ -1,29 +1,29 @@
 # 프로젝트 핸드북 키트
 
 > **요약**
-> - 이 키트는 기존 문서를 위키 형식으로 바꾼다. Claude 에이전트와 사용자가 참고하기 위해서다.
-> - 위키는 두 가지로 나눠 만든다. 사용자용은 핸드북이고, 에이전트용은 에이전트 위키다.
+> - 이 키트는 흩어진 md 메모를 핸드북 하나로 정리한다. 사용자와 Claude 에이전트가 같은 핸드북을 읽는다.
+> - 에이전트는 스크립트가 만든 목차(`_toc.md`)에서 문서를 고르고, 필요한 절만 읽는다.
 > - 설치 후 Claude Code에서 `/handbook init`을 한 번 실행한다.
-> - 이후에는 핸드북을 고치고 `/wiki update`를 실행한다.
+> - 이후에는 새 메모를 `docs/inbox/`에 넣고 `/handbook absorb`를 실행한다.
 > - **경고: 핸드북 변경 내용을 반드시 검토하십시오.** 검토하지 않으면 잘못된 내용이 기준 문서에 들어갑니다.
 
 *이 문서는 BLUF 구조와 ASD-STE100 문장 규칙으로 썼다. 핸드북도 같은 규칙으로 작성된다.*
 
-## 1. 이 키트는 무엇인가
+## 1. 키트 소개
 
-이 키트는 기존 문서를 위키 형식으로 바꾸는 Claude Code 도구다. 위키는 Claude 에이전트와 사용자가 참고한다. 독자가 다르므로 위키를 두 가지로 나눠 정리한다.
+이 키트는 기존 md 메모를 백과사전형 핸드북으로 바꾸는 Claude Code 도구다. 핸드북은 프로젝트의 기준 문서이고, 사용자와 Claude 에이전트가 같이 읽는다.
 
 ### 1.1 역할
 
-| 위키 | 독자 | 용도 | 형식 |
-|---|---|---|---|
-| 핸드북 (`docs/handbook/`) | 사용자 | 프로젝트를 이해하고, 절차를 따라 하고, 문제를 해결한다 | 백과사전형 문서. 다이어그램, 이미지, 상황별 안내, 각주 출처가 있다 |
-| 에이전트 위키 (`docs/wiki/`) | Claude 에이전트 | 작업 전에 프로젝트의 사실, 결정, 절차를 확인한다 | 짧은 사실 목록. 사실마다 출처가 있다. 적게 읽고 찾을 수 있게 목차가 있다 |
+| 위치 | 독자 | 용도 |
+|---|---|---|
+| 핸드북 (`docs/handbook/`) | 사용자, Claude 에이전트 | 프로젝트를 이해하고, 절차를 따라 하고, 문제를 해결한다. 다이어그램, 상황별 안내, 각주 출처가 있다 |
+| 목차 (`docs/handbook/_toc.md`) | Claude 에이전트 | 문서마다 경로, 제목, 한 줄 요약, 다른 이름을 한 줄로 보여준다. 스크립트가 문서의 frontmatter로 만든다 |
+| inbox (`docs/inbox/`) | Claude 에이전트, 사용자 | 아직 핸드북에 넣지 않은 새 메모를 모은다 |
+| 아카이브 | 사람 | 핸드북에 넣은 뒤 옮긴 원본 메모. 핸드북 각주가 이 파일을 가리킨다 |
 
-두 위키의 관계:
-- 핸드북이 기준 문서다. 사용자는 핸드북을 읽고 고친다.
-- 에이전트 위키는 핸드북에서 만든다. 그래서 두 위키의 내용은 같다.
-- 원본 메모(기존 문서)는 핸드북에 반영한 뒤 아카이브로 옮긴다. Claude는 원본 메모의 내용을 지우거나 고치지 않는다.
+- 핸드북이 기준 문서다. 같은 내용을 담은 에이전트용 문서를 따로 만들지 않는다.
+- 원본 메모는 핸드북에 반영한 뒤 아카이브로 옮긴다. Claude는 원본 메모의 내용을 지우거나 고치지 않는다.
 
 ### 1.2 해결하는 문제
 
@@ -35,9 +35,17 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 ### 1.3 동작 방식
 
 - 이 키트는 Claude Code의 스킬과 서브에이전트로 동작한다. MCP 서버나 별도 API 키가 필요 없다.
-- 프로젝트에 설치하면 Claude Code에 `/handbook`, `/wiki` 명령이 생긴다.
+- 프로젝트에 설치하면 Claude Code에 `/handbook` 명령이 생긴다.
 - Claude Code에 로그인한 계정의 사용량을 쓴다.
-- 보조 스크립트 5개는 Python 3로 동작한다. 스크립트는 Claude를 호출하지 않는다.
+- 보조 스크립트는 Python 3 표준 라이브러리로 동작한다. 스크립트는 Claude를 호출하지 않는다.
+
+### 1.4 설계 배경
+
+처음 버전은 핸드북에서 에이전트용 위키를 따로 만들었다. 같은 질문으로 시험한 결과, 목차와 읽기 규칙을 갖춘 핸드북은 에이전트 위키와 정확도가 비슷하고 질문당 비용이 10 ~ 25% 적었다. 그래서 에이전트 위키를 없앴다.
+
+- 같은 주제에서 에이전트 위키는 핸드북 분량의 55 ~ 70%였다. 출처 표기를 빼면 차이가 거의 없었다.
+- 에이전트 위키를 두면 한 사실을 두 번 관리해야 한다. 에이전트가 두 문서를 모두 읽는 경우도 있었다.
+- 오답의 주된 원인은 형식이 아니었다. 같은 절차가 두 문서에 다르게 적혀 있던 것과, 검색 결과 줄만 보고 답한 것이 원인이었다. 그래서 `_style.md`에 "한 사실은 한 문서에만" 규칙을 두고, lint가 중복 절차를 찾는다.
 
 ## 2. 용어
 
@@ -46,8 +54,8 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 | 용어 | 뜻 | 위치 |
 |---|---|---|
 | 원본 메모 | 정리되지 않은 기존 문서 (md 파일) | 프로젝트 안의 여러 폴더 |
-| 핸드북 | 사용자용 위키. 기준 문서다 | `docs/handbook/` |
-| 에이전트 위키 | Claude 에이전트용 위키. 핸드북에서 만든다 | `docs/wiki/` |
+| 핸드북 | 기준 문서. 사용자와 Claude 에이전트가 읽는다 | `docs/handbook/` |
+| 목차 | 문서 frontmatter로 만든 한 줄 목록 | `docs/handbook/_toc.md` |
 | inbox | 핸드북에 아직 넣지 않은 새 메모 | `docs/inbox/` |
 | 아카이브 | 핸드북에 넣은 뒤 옮긴 원본 메모 | `docs/archive/` 또는 별도 저장소 |
 | 터미널 | 셸 명령을 입력하는 창 | |
@@ -74,8 +82,8 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 3. 설치한 파일을 따로 커밋한다. 키트 파일이 나중의 문서 커밋에 섞이지 않게 하기 위해서다.
    ```bash
    cd ~/work/my-project
-   git add .claude scripts/wiki docs CLAUDE.md
-   git commit -m "chore: wiki-kit 설치"
+   git add .claude scripts/handbook docs CLAUDE.md
+   git commit -m "chore: 핸드북 키트 설치"
    ```
 4. 프로젝트 폴더에서 Claude Code를 새로 연다. 데스크톱 앱이면 프로젝트 폴더를 연다.
    ```bash
@@ -90,49 +98,51 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
    ```
 6. 질문에 답한다. 질문은 4개다: 원본 메모 폴더, 아카이브 위치, 핸드북 독자, 프로젝트 설명.
 
-   > **주의: 처음에는 폴더 하나만 고르십시오.** `init`은 원본 메모를 두 번 읽습니다. 그래서 사용량이 큽니다.
+   > **주의: 처음에는 폴더 하나만 고르십시오.** `init`은 원본 메모를 모두 읽고, 핸드북 문서를 여러 편 씁니다. 그래서 사용량이 큽니다.
 
-7. 핸드북 문서 계획을 확인한다. 계획 파일은 `docs/handbook/_plan.md`다.
-8. 핸드북을 검토한다. `docs/handbook/README.md`부터 연다.
-9. 결과가 맞으면 "승인"을 고른다. Claude가 원본 메모를 아카이브로 옮긴다. 그 다음 에이전트 위키를 만든다.
-10. Claude가 "문서 변경을 커밋할까요?"라고 묻는다. 커밋될 파일 목록을 확인하고 "커밋"을 고른다. 문서 폴더만 커밋된다. 아카이브가 별도 저장소면 그 저장소에도 커밋된다.
-11. 원격 저장소에 push한다. Claude는 push하지 않는다.
+7. 핸드북 문서 계획을 확인한다. 계획 파일은 `docs/handbook/_plan.md`다. 계획에는 주제마다 그 주제를 맡는 문서가 하나씩 정해져 있다.
+8. 핸드북을 검토한다. `docs/handbook/README.md`부터 연다. 작성 에이전트는 원본의 "미구현", "예정" 같은 서술을 현재 코드와 대조한다. 코드로 확인한 사실은 각주에 `코드 확인`으로 표시된다.
+9. 결과가 맞으면 "승인"을 고른다. Claude가 원본 메모를 아카이브로 옮긴다.
+10. Claude가 저장소에서 옮긴 원본의 옛 경로를 찾는다. 코드 주석이나 README가 옛 경로를 가리키면 목록을 보여주고 고칠지 묻는다. 핸드북 밖 파일의 수정은 문서 커밋과 따로 커밋한다.
+11. Claude가 "문서 변경을 커밋할까요?"라고 묻는다. 커밋될 파일 목록을 확인하고 "커밋"을 고른다. 문서 폴더와 옮겨진 원본의 삭제만 커밋된다. 아카이브가 별도 저장소면 그 저장소에도 커밋된다.
+12. 원격 저장소에 push한다. Claude는 push하지 않는다.
     ```bash
     git push
     ```
+
+`init`이 중간에 멈췄으면 `/handbook init`을 다시 실행한다. 아직 쓰지 않은 문서부터 이어서 쓴다.
 
 ## 4. 평소에 쓰기
 
 | 상황 | 위치 | 명령 |
 |---|---|---|
-| 핸드북을 고쳤을 때 | 채팅창 | `/wiki update` |
-| 새 문서를 추가할 때 | `docs/inbox/` → 채팅창 | 파일을 넣고 `/handbook absorb` |
+| 새 메모를 반영할 때 | `docs/inbox/` → 채팅창 | 파일을 넣고 `/handbook absorb` |
+| 핸드북을 직접 고쳤을 때 | 터미널 | `python3 scripts/handbook/toc.py` 후 `python3 scripts/handbook/lint.py` |
 | 상태 확인 방법 | 채팅창 | `/handbook lint` |
-| 상태 확인 방법 (Claude 없이) | 터미널 | `python3 scripts/wiki/lint.py` |
+| 상태 확인 방법 (Claude 없이) | 터미널 | `python3 scripts/handbook/lint.py` |
 | 설정 변경 방법 | 채팅창 | `/handbook setup` |
-| 에이전트 위키를 다시 만들 때 | 채팅창 | `/wiki build` |
 | 키트 새 버전 받는 방법 | 터미널 | `cd ~/tools/wiki-kit && git pull` |
 
-### 4.1 새 문서를 핸드북에 넣기
+### 4.1 새 메모를 핸드북에 넣기
 
-새 문서는 핸드북에 바로 넣지 않는다. 먼저 inbox에 넣는다. Claude가 inbox의 문서를 읽고 알맞은 핸드북 문서에 나눠 넣는다.
+새 메모는 핸드북에 바로 넣지 않는다. 먼저 inbox에 넣는다. Claude가 inbox의 메모를 읽고 알맞은 핸드북 문서에 나눠 넣는다.
 
-1. 새 문서를 `docs/inbox/` 폴더에 넣는다.
+1. 새 메모를 `docs/inbox/` 폴더에 넣는다.
    - 형식: md 파일. 정리되지 않은 메모여도 된다.
    - 파일 이름: `YYYY-MM-DD-주제.md`. 예: `2026-12-08-세션-TTL-변경.md`
-   - 문서 하나에 주제가 여러 개 있어도 된다. Claude가 주제별로 나눈다.
-   - 이미지가 있으면 문서 안에 상대 경로로 링크한다. 예: `![로그인 화면](img/login.png)`
+   - 메모 하나에 주제가 여러 개 있어도 된다. Claude가 주제별로 나눈다.
+   - 이미지가 있으면 메모 안에 상대 경로로 링크한다. 예: `![로그인 화면](img/login.png)`
 2. Claude 에이전트도 작업 중에 알게 된 내용을 inbox에 넣는다. 이 규칙은 설치할 때 `CLAUDE.md`에 들어간다.
 3. 메모가 몇 개 쌓이면 채팅창에 아래 명령을 입력한다. 메모마다 실행하지 않아도 된다.
    ```
    /handbook absorb
    ```
-4. 반영 계획을 확인한다. 계획에는 고칠 문서, 새 문서, 넣지 않을 메모가 있다.
+4. 반영 계획을 확인한다. 계획에는 고칠 문서, 새 문서, 넣지 않을 메모가 있다. 같은 사실은 한 문서에만 배정된다.
 5. 터미널에서 변경 내용을 검토한다.
    ```bash
    git diff docs/handbook
    ```
-6. 결과가 맞으면 "승인"을 고른다. Claude가 메모를 아카이브로 옮긴다. 그 다음 에이전트 위키를 고친다.
+6. 결과가 맞으면 "승인"을 고른다. Claude가 메모를 아카이브로 옮긴다.
 7. 결과가 틀리면 "되돌리기"를 고른다. Claude가 핸드북을 원래대로 되돌린다. 메모는 inbox에 남는다.
 8. 승인했으면 Claude가 "문서 변경을 커밋할까요?"라고 묻는다. "커밋"을 고른다.
 
@@ -140,45 +150,44 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 
 ### 4.2 핸드북을 직접 고치기
 
-1. 핸드북 문서를 고친다.
-2. 터미널에서 핸드북 폴더만 커밋한다. 커밋 메시지에 바꾼 이유를 쓴다. 이유는 역사 항목에 들어간다.
+핸드북은 현재 상태만 설명한다. `## 역사` 절은 쓰지 않는다. 바뀌기 전의 내용은 아카이브 원본과 git 기록에 남는다.
+
+1. 핸드북 문서를 고친다. 사실이 바뀌었으면 `_style.md` 8장의 기준을 따른다.
+   - 지금도 마주칠 수 있는 이전 동작(옛 버전 기기, 남아 있는 데이터)은 관련 절이나 `## 주의 사항`에 쓴다.
+   - 바꾼 이유는 결정기록 문서에 쓴다.
+   - 그 밖의 이전 내용은 지운다.
+2. `title`, `summary`, `tags`를 바꿨거나 문서를 더하거나 지웠으면 목차를 다시 만든다.
    ```bash
-   git commit -m "세션 TTL을 60분으로 변경: 모바일 재로그인 불만" -- docs/handbook
+   python3 scripts/handbook/toc.py
    ```
-   이 단계는 건너뛰어도 된다. 커밋하지 않은 변경도 역사에 기록된다. 이때 근거는 "직접 수정"으로 남는다.
-3. 채팅창에 아래 명령을 입력한다.
+3. 검사를 실행한다. ERROR가 없어야 한다.
+   ```bash
+   python3 scripts/handbook/lint.py
    ```
-   /wiki update
+4. 핸드북 폴더만 커밋한다. 커밋 메시지에 바꾼 이유를 쓴다.
+   ```bash
+   git commit -m "docs(handbook): 세션 TTL을 60분으로 변경" -- docs/handbook
    ```
-4. 문서의 `## 역사`에 추가된 항목을 확인한다. Claude가 git diff를 읽고 사실이 바뀐 부분만 기록한다. 오타 수정과 문장 다듬기는 기록하지 않는다.
-5. Claude가 "문서 변경을 커밋할까요?"라고 묻는다. "커밋"을 고른다.
-
-`## 역사` 항목의 예:
-
-```markdown
-- **2026-12-08**: 세션 TTL이 30분에서 60분으로 바뀌었다. (커밋 a1b2c3d: 세션 TTL을 60분으로 변경: 모바일 재로그인 불만)
-```
-
-> **참고: `## 역사`를 직접 쓴 문서는 자동 기록을 건너뜁니다.** 같은 내용이 두 번 기록되지 않게 하기 위해서입니다.
 
 ### 4.3 코드 이력과 문서 이력 나누기
 
 코드와 핸드북을 같은 저장소에서 고치면 이력이 섞인다. 이 키트는 문서 변경을 별도 커밋으로 나눈다.
 
-- `/handbook init`, `/handbook absorb`, `/wiki update`, `/wiki build`가 끝나면 Claude가 커밋할지 묻는다.
-- 커밋에는 문서 폴더만 들어간다: `docs/handbook/`, `docs/wiki/`, `docs/inbox/`, 프로젝트 안의 아카이브.
+- `/handbook init`, `/handbook absorb`가 끝나면 Claude가 커밋할지 묻는다.
+- 커밋에는 문서 폴더(`docs/handbook/`, `docs/inbox/`, 프로젝트 안의 아카이브)와, 아카이브로 옮겨져 사라진 원본 메모만 들어간다.
 - 작업 중인 코드 변경은 커밋에 들어가지 않는다. 스테이징한 코드 변경도 스테이징 상태로 남는다.
-- 커밋 메시지는 `docs(wiki):`로 시작한다. 예: `docs(wiki): 메모 3개 반영 — 세션 TTL, 배포 절차`
+- 같은 문서 폴더를 다른 작업이 고치고 있으면, Claude가 이번 작업의 파일만 골라 커밋한다.
+- 커밋 메시지는 `docs(handbook):`로 시작한다. 예: `docs(handbook): 메모 3개 반영 — 세션 TTL, 배포 절차`
 
 이력을 볼 때는 아래 명령으로 나눠 본다.
 
 1. 문서 커밋을 빼고 본다.
    ```bash
-   git log --oneline --invert-grep --grep="^docs(wiki)"
+   git log --oneline --invert-grep --grep="^docs(handbook)"
    ```
 2. 문서 커밋만 본다.
    ```bash
-   git log --oneline --grep="^docs(wiki)"
+   git log --oneline --grep="^docs(handbook)"
    ```
 3. 코드 폴더의 이력만 본다.
    ```bash
@@ -187,10 +196,10 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 
 자주 쓰면 git alias로 등록한다.
 ```bash
-git config alias.lc 'log --oneline --invert-grep --grep=^docs(wiki)'
+git config alias.lc 'log --oneline --invert-grep --grep=^docs(handbook)'
 ```
 
-> **참고: 커밋 질문을 끄려면 `config.json`의 `commit_mode`를 바꾸십시오.** `ask`는 묻고, `always`는 묻지 않고 커밋하고, `never`는 커밋하지 않습니다.
+> **참고: 커밋 질문을 끄려면 `_config.json`의 `commit_mode`를 바꾸십시오.** `ask`는 묻고, `always`는 묻지 않고 커밋하고, `never`는 커밋하지 않습니다.
 
 > **참고: 이력을 저장소 단위로 완전히 나누려면 `docs/`를 별도 저장소로 만들고 git submodule로 연결하십시오.** 경로가 같아서 키트는 그대로 동작합니다. 단점이 있습니다. 코드와 문서를 한 커밋으로 묶을 수 없고, 팀원이 submodule 사용법을 알아야 합니다.
 
@@ -205,15 +214,16 @@ flowchart LR
     O -.->|승인 후| A[(아카이브)]
     I -.->|승인 후| A
     P[사용자] -->|직접 수정| H
-    H -->|/wiki update| W[에이전트 위키]
-    W -.->|참고| S[Claude 에이전트]
+    H -->|toc.py| T[목차 _toc.md]
+    T -.->|문서 고르기| S[Claude 에이전트]
+    H -.->|필요한 절만 읽기| S
     S -.->|새 메모| I
 ```
 
 | 위치 | 역할 | 수정하는 주체 |
 |---|---|---|
-| 핸드북 | 기준 문서. 다이어그램, 이미지, 각주 출처가 있다 | 사용자, `/handbook absorb`, `/wiki update` (역사만) |
-| 에이전트 위키 | 짧은 사실 목록. 사실마다 핸드북 출처가 있다 | `/wiki update`만 |
+| 핸드북 | 기준 문서. 다이어그램, 이미지, 각주 출처가 있다 | 사용자, `/handbook init`, `/handbook absorb` |
+| 목차 | 문서마다 한 줄. 에이전트가 문서를 고를 때 이 파일만 읽는다 | `toc.py`만 |
 | inbox | 새 메모 | 사용자, Claude 에이전트 |
 | 아카이브 | 원본 메모. 핸드북 각주가 이 파일을 가리킨다 | 스크립트만 |
 
@@ -221,29 +231,30 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 
 ## 6. 설치되는 파일
 
-`install.sh`는 아래 파일을 프로젝트에 복사한다. 이미 있는 파일은 덮어쓰지 않는다. `CLAUDE.md`에는 안내문을 덧붙인다.
+`install.sh`는 아래 파일을 프로젝트에 복사한다. 이미 있는 파일은 덮어쓰지 않는다. `CLAUDE.md`에는 안내문(`template/CLAUDE.handbook.md`)을 덧붙인다.
 
 | 파일 | 역할 |
 |---|---|
 | `.claude/skills/handbook/` | `/handbook` 명령: init, absorb, setup, plan, lint |
-| `.claude/skills/wiki/` | `/wiki` 명령: update, build, status, lint |
-| `.claude/agents/` | 서브에이전트 7개 |
-| `scripts/wiki/manifest.py` | 바뀐 파일을 찾는다. 파일을 배치로 나눈다. 역사용 git diff를 만든다 |
-| `scripts/wiki/archive.py` | 원본 메모를 아카이브로 옮긴다. 이미지도 복사한다 |
-| `scripts/wiki/lint.py` | 깨진 링크, 빠진 출처, 고아 문서를 찾는다 |
-| `scripts/wiki/setup.py` | md 파일 후보를 찾는다. 설정을 저장한다 |
-| `scripts/wiki/commit.py` | 문서 폴더만 골라 커밋한다 |
-| `docs/wiki/config.json` | 설정 파일 |
-| `docs/wiki/_schema.md` | 에이전트 위키 규칙 |
-| `docs/handbook/_style.md` | 핸드북 문체 규칙. BLUF와 STE 규칙이 들어 있다 |
+| `.claude/agents/handbook-writer.md` | 문서 한 편을 쓰거나 고친다. init에서는 원본을 코드와 대조한다 |
+| `.claude/agents/inbox-triager.md` | 메모의 주제를 나누고, 주제마다 맡을 문서를 정한다 |
+| `.claude/agents/handbook-editor.md` | 대문, 분류 목차, 용어집, `_toc.md`를 만들고 링크를 정리한다 |
+| `scripts/handbook/toc.py` | 문서 frontmatter로 `_toc.md`를 만든다. `--check`는 최신 여부만 검사한다 |
+| `scripts/handbook/lint.py` | 깨진 링크, 빠진 출처, 고아 문서, 오래된 목차, 두 문서에 있는 같은 절차를 찾는다 |
+| `scripts/handbook/archive.py` | 원본 메모를 아카이브로 옮긴다. 이미지도 복사한다 |
+| `scripts/handbook/commit.py` | 문서 변경만 골라 커밋한다 |
+| `scripts/handbook/setup.py` | md 파일 후보를 찾는다. 설정을 저장한다 |
+| `scripts/handbook/config.py` | 다른 스크립트가 같이 쓰는 설정 읽기 |
+| `docs/handbook/_config.json` | 설정 파일 |
+| `docs/handbook/_style.md` | 핸드북 작성 규칙. BLUF와 STE 규칙, 한 사실 한 문서 규칙, 사실이 바뀔 때의 처리 기준이 있다 |
 | `docs/handbook/_templates/` | 문서 템플릿 5개, 완성 예시 1개 |
-| `docs/inbox/`, `docs/archive/` | 빈 폴더 |
+| `docs/inbox/`, `docs/archive/`, `docs/handbook/assets/` | 빈 폴더 |
 
 ## 7. 설정
 
-`config.json`을 직접 고치지 않아도 된다. `/handbook init`이 처음에 질문으로 설정한다. 설정을 바꾸려면 `/handbook setup`을 실행한다.
+`_config.json`을 직접 고치지 않아도 된다. `/handbook init`이 처음에 질문으로 설정한다. 설정을 바꾸려면 `/handbook setup`을 실행한다.
 
-직접 고치려면 `docs/wiki/config.json`을 연다. 키는 아래와 같다.
+직접 고치려면 `docs/handbook/_config.json`을 연다. 키는 아래와 같다.
 
 | 키 | 뜻 | 예 |
 |---|---|---|
@@ -252,11 +263,13 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 | `audience` | 핸드북 독자 | `"새로 합류한 백엔드 개발자"` |
 | `init_sources` | `init`이 읽을 원본 메모 위치 | `["docs/notes/**/*.md"]` |
 | `inbox` | inbox 위치 | `["docs/inbox/**/*.md"]` |
-| `sources` | 에이전트 위키를 만들 문서. 바꾸지 않는다 | `["docs/handbook/**/*.md"]` |
+| `exclude` | `init_sources`와 `inbox`에서 뺄 경로 | `["docs/handbook/**"]` |
 | `archive` | 아카이브 위치. 프로젝트 밖이어도 된다 | `"../myproj-archive"` |
 | `archive_link_base` | 아카이브의 웹 주소. 있으면 각주가 링크가 된다 | `"https://git.company.com/..."` |
 | `commit_mode` | 문서 커밋 방식: `ask` (묻는다), `always` (묻지 않고 커밋), `never` (커밋하지 않음) | `"ask"` |
-| `commit_prefix` | 문서 커밋 메시지의 접두어 | `"docs(wiki)"` |
+| `commit_prefix` | 문서 커밋 메시지의 접두어 | `"docs(handbook)"` |
+| `batch_chars` | 분류 에이전트 하나가 읽을 메모의 글자 수 상한 | `60000` |
+| `parallel` | 동시에 실행할 에이전트 수 | `4` |
 
 ### 7.1 별도 저장소를 아카이브로 쓰기
 
@@ -268,28 +281,32 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 3. 웹 주소가 있으면 `archive_link_base`에 입력한다. 웹 주소가 없으면 각주는 링크 없는 글자로 남는다.
 4. 커밋 질문에서 "커밋"을 고르면 두 저장소에 각각 커밋된다. push는 두 저장소에서 각각 한다.
 
-## 8. Claude 에이전트이 에이전트 위키를 읽는 순서
+## 8. Claude 에이전트가 핸드북을 읽는 순서
 
-설치 후 `CLAUDE.md`에 규칙이 들어간다. Claude 에이전트은 이 규칙에 따라 아래 순서로 찾는다.
+설치 후 `CLAUDE.md`에 규칙이 들어간다. Claude 에이전트는 이 규칙에 따라 아래 순서로 찾는다. 답이 나오면 바로 멈춘다.
 
-1. `docs/wiki/_index.md`의 "어디서 시작할까"를 읽는다.
-2. 필요한 파일의 `## 현재 상태`를 읽는다.
-3. 에이전트 위키에 없으면 inbox를 검색한다.
+1. `docs/handbook/_toc.md`를 읽고 문서 1 ~ 2개를 고른다.
+2. 고른 문서의 앞 20줄(정의 문단과 정보 표)을 읽는다.
+3. 절 제목을 검색하고, 필요한 절만 읽는다.
+4. 답이 절차나 목록이면 검색 결과 줄만으로 답하지 않고 그 절을 끝까지 읽는다.
+5. 핸드북에 없으면 inbox를 검색한다.
 
-Claude 에이전트은 출처를 같이 말한다. `CONFLICT` 표시가 있는 사실에 의존해야 하면, 진행하기 전에 사용자에게 묻는다.
+Claude 에이전트는 출처(문서 경로와 절 제목)를 같이 말한다. `문서 간 불일치` 알림이 붙은 사실에 의존해야 하면, 진행하기 전에 사용자에게 묻는다.
 
-> **참고: 중요한 작업에서는 "위키를 확인하고 진행해"라고 입력하십시오.** Claude 에이전트은 관련이 있다고 판단할 때만 에이전트 위키를 읽습니다.
+에이전트가 문서를 잘 고르려면 각 문서의 frontmatter `summary`가 문서 내용과 맞아야 한다. `tags`에는 검색할 만한 다른 이름과 코드 이름을 넣는다.
+
+> **참고: 중요한 작업에서는 "핸드북을 확인하고 진행해"라고 입력하십시오.** Claude 에이전트는 관련이 있다고 판단할 때만 핸드북을 읽습니다.
 
 ## 9. 조정
 
 | 할 일 | 고칠 파일 |
 |---|---|
-| 사용량 줄이기 | `.claude/agents/*.md`의 `model:` 값. 추출과 작성 에이전트는 바꾸지 않는다 |
-| 병렬 수 바꾸기 | `config.json`의 `parallel` |
-| 배치 크기 바꾸기 | `config.json`의 `batch_chars` |
+| 사용량 줄이기 | `.claude/agents/*.md`의 `model:` 값. 작성 에이전트(`handbook-writer`)는 바꾸지 않는다 |
+| 병렬 수 바꾸기 | `_config.json`의 `parallel` |
+| 분류 묶음 크기 바꾸기 | `_config.json`의 `batch_chars` |
 | 문체 바꾸기 | `_style.md`, `_templates/` |
 | 핸드북 분류 바꾸기 | `_style.md` 3장, `handbook/SKILL.md`의 plan |
-| 에이전트 위키 분류 바꾸기 | `_schema.md` 1장 |
+| 에이전트가 읽는 순서 바꾸기 | 프로젝트 `CLAUDE.md`의 '찾는 순서' |
 
 ## 10. 주의 사항
 
@@ -297,15 +314,14 @@ Claude 에이전트은 출처를 같이 말한다. `CONFLICT` 표시가 있는 �
 
 > **경고: 비밀정보가 있는 메모는 설정에서 제외하십시오.** Claude Code는 원본 메모를 모델에 보냅니다. 회사의 AI 사용 정책을 따르십시오.
 
-> **주의: 커밋 질문에서 "커밋하지 않음"을 골랐으면 직접 커밋하십시오.** 역사 기록은 마지막 문서 커밋 이후의 git diff를 기준으로 합니다. 커밋하지 않고 다시 고치면 역사가 빠질 수 있습니다.
+> **주의: 핸드북을 고친 뒤 `lint.py`를 실행하십시오.** 목차가 최신이 아니면 ERROR가 납니다. 에이전트는 목차로 문서를 고르므로, 오래된 목차는 잘못된 문서로 안내합니다.
 
-> **주의: `lint.py` 결과를 확인하십시오.** 추출 에이전트들은 같은 파일을 동시에 고칩니다. 그래서 내용이 빠질 수 있습니다.
-
+- **문서 크기.** 400줄이 넘는 문서는 에이전트가 통째로 읽는 경우가 있다. lint가 40KB가 넘는 문서를 경고하면 하위 문서로 나눈다.
 - **이미지.** Claude는 원본 메모의 이미지를 `docs/handbook/assets/`에 복사한다. 아카이브에도 복사한다. 원래 이미지 파일은 지우지 않는다.
 - **스크린샷.** Claude는 스크린샷을 만들지 않는다. 대신 `TODO(사람)` 표시를 남긴다. 사용자가 이 표시를 보고 스크린샷을 넣는다.
 - **Mermaid.** GitHub, GitLab, Obsidian, VS Code는 Mermaid를 그림으로 보여준다. 다른 뷰어에서는 `mmdc`로 SVG 파일을 만든다.
-- **CI.** `lint.py`는 Claude 없이 실행된다. CI에 넣을 수 있다.
+- **CI.** `lint.py`와 `toc.py --check`는 Claude 없이 실행된다. CI에 넣을 수 있다.
 
 ## 11. 출처
 
-이 키트는 Anthropic의 [knowledge-wiki quickstart](https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki)에서 방법을 가져왔다. 가져온 방법은 3가지다: 사실마다 출처 붙이기, 충돌 보존하기, 추출 → 검증 → 정리 순서. 이 키트는 별도 API 없이 Claude Code 안에서 실행된다.
+이 키트는 Anthropic의 [knowledge-wiki quickstart](https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki)에서 방법을 가져왔다. 가져온 방법은 세 가지다: 사실마다 출처 붙이기, 충돌 보존하기, 목차를 먼저 읽고 필요한 부분만 읽기. 에이전트용 위키를 따로 만드는 방법은 1.4의 이유로 가져오지 않았다. 이 키트는 별도 API 없이 Claude Code 안에서 실행된다.

@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""문서 변경만 골라 커밋한다. 코드 변경은 커밋에 넣지 않는다.
+
+  python3 scripts/handbook/commit.py preview                     커밋될 문서 파일과, 커밋되지 않을 다른 변경 수
+  python3 scripts/handbook/commit.py run -m "메시지" [파일 ...]   문서 변경을 커밋 (메시지 앞에 commit_prefix 가 붙는다)
+
+문서 변경: 핸드북, inbox, 프로젝트 안 아카이브 폴더의 변경과, 아카이브로 옮겨져 사라진 원본(init_sources, inbox).
+run 에 파일을 주면 그 파일만 커밋한다. 같은 폴더를 다른 작업이 고치고 있을 때 쓴다.
+스테이징은 파일 경로를 하나씩 지정한다. 이미 스테이징된 다른 변경은 그대로 남는다 (git commit -- <경로>).
+아카이브가 별도 저장소면 그 저장소에도 같은 메시지로 커밋한다.
+표준 라이브러리만 사용한다.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from config import load_config, matches  # noqa: E402
+
+DEFAULT_PREFIX = "docs(handbook)"
+
+
+def run(args, cwd=None):
+    r = subprocess.run(["git", *args], capture_output=True, text=True, cwd=cwd)
+    return r.returncode, r.stdout, r.stderr.strip()
+
+
+def top(path="."):
+    code, out, _ = run(["rev-parse", "--show-toplevel"], cwd=path)
+    return os.path.realpath(out.strip()) if code == 0 else ""
+
+
+def doc_paths(cfg):
+    paths = [cfg["handbook"]]
+    for pattern in cfg.get("inbox", []):
+        base = pattern.split("*")[0].rstrip("/")
+        if base:
+            paths.append(base)
+    archive = cfg.get("archive", "")
+    separate = None
+    if archive and os.path.isdir(archive):
+        here, there = top("."), top(archive)
+        if there and there != here:
+            separate = archive
+        elif not os.path.normpath(archive).startswith(".."):
+            paths.append(archive)
+    paths = sorted({os.path.normpath(p).replace(os.sep, "/") for p in paths if os.path.exists(p)})
+    return paths, separate
+
+
+def status(paths=None, cwd=None):
+    args = ["status", "--porcelain", "-z", "--untracked-files=all"]
+    if paths is not None:
+        args += ["--", *paths]
+    code, out, err = run(args, cwd=cwd)
+    if code != 0:
+        sys.exit(f"git 저장소가 아닙니다: {err}")
+    result, parts, i = {}, out.split("\0"), 0
+    while i < len(parts):
+        entry = parts[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        xy, path = entry[:2], entry[3:]
+        result[path] = xy
+        if xy[0] in "RC" and i < len(parts):
+            result[parts[i]] = "D "
+            i += 1
+    return result
+
+
+def moved_sources(cfg):
+    """아카이브로 옮긴 원본은 문서 폴더 밖에 있을 수 있어서 따로 찾는다."""
+    patterns = cfg.get("init_sources", []) + cfg.get("inbox", [])
+    _, out, _ = run(["ls-files", "--deleted", "-z"])
+    return {p: " D" for p in out.split("\0")
+            if p and any(matches(p, pat) for pat in patterns)}
+
+
+def doc_changes(cfg):
+    paths, separate = doc_paths(cfg)
+    changes = status(paths) if paths else {}
+    changes.update(moved_sources(cfg))
+    return changes, separate
+
+
+def preview(cfg):
+    changes, separate = doc_changes(cfg)
+    others = [p for p in status() if p not in changes]
+    result = {
+        "prefix": cfg.get("commit_prefix", DEFAULT_PREFIX),
+        "mode": cfg.get("commit_mode", "ask"),
+        "doc_changes": [f"{xy} {p}" for p, xy in sorted(changes.items())],
+        "other_changes_not_committed": len(others),
+    }
+    if separate:
+        result["archive_repo"] = separate
+        result["archive_changes"] = [f"{xy} {p}" for p, xy in sorted(status(cwd=separate).items())]
+    return result
+
+
+def commit(cfg, message, only):
+    prefix = cfg.get("commit_prefix", DEFAULT_PREFIX)
+    full = message if message.startswith(prefix) else f"{prefix}: {message}"
+    changes, separate = doc_changes(cfg)
+    files = sorted(changes)
+    if only:
+        wanted = {os.path.normpath(p).replace(os.sep, "/") for p in only}
+        unknown = sorted(wanted - set(files))
+        if unknown:
+            sys.exit(f"문서 변경이 아닌 파일: {', '.join(unknown)}")
+        files = sorted(wanted)
+    done = {}
+    if files:
+        code, out, err = run(["add", "-A", "--", *files])
+        if code != 0:
+            sys.exit(f"스테이징 실패: {err or out}")
+        code, out, err = run(["commit", "-m", full, "--", *files])
+        if code != 0:
+            sys.exit(f"커밋 실패: {err or out}")
+        done["project"] = run(["rev-parse", "--short", "HEAD"])[1].strip()
+    if separate and not only and status(cwd=separate):
+        archived = sorted(status(cwd=separate))
+        run(["add", "-A", "--", *archived], cwd=separate)
+        code, out, err = run(["commit", "-m", full, "--", *archived], cwd=separate)
+        if code != 0:
+            sys.exit(f"아카이브 저장소 커밋 실패: {err or out}")
+        done["archive"] = run(["rev-parse", "--short", "HEAD"], cwd=separate)[1].strip()
+    if not done:
+        print("커밋할 문서 변경이 없습니다.")
+        return
+    print(json.dumps({"message": full, "files": len(files), "commits": done}, ensure_ascii=False))
+    if "archive" in done:
+        print(f"아카이브 저장소({separate})는 push가 따로 필요합니다.")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["preview", "run"])
+    ap.add_argument("-m", "--message")
+    ap.add_argument("files", nargs="*")
+    a = ap.parse_args()
+    cfg = load_config()
+    if a.cmd == "preview":
+        print(json.dumps(preview(cfg), ensure_ascii=False, indent=1))
+    else:
+        if not a.message:
+            sys.exit("-m 으로 커밋 메시지를 주세요.")
+        commit(cfg, a.message, a.files)
+
+
+if __name__ == "__main__":
+    main()

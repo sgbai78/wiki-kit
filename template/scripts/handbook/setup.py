@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """처음 설정을 돕는다. /handbook init(또는 /handbook setup)이 사용자에게 묻기 전에 쓴다.
 
-  python3 scripts/wiki/setup.py scan               프로젝트의 md 파일을 폴더별로 집계 (정리 대상 후보)
-  python3 scripts/wiki/setup.py show               현재 설정과, 각 글롭에 잡히는 파일 수
-  python3 scripts/wiki/setup.py set KEY=VALUE ...  설정 저장. VALUE 는 JSON (아니면 문자열로 저장)
+  python3 scripts/handbook/setup.py scan               프로젝트의 md 파일을 폴더별로 집계 (정리 대상 후보)
+  python3 scripts/handbook/setup.py show               현재 설정과, 각 글롭에 잡히는 파일 수
+  python3 scripts/handbook/setup.py set KEY=VALUE ...  설정 저장. VALUE 는 JSON (아니면 문자열로 저장)
       예: set 'init_sources=["docs/notes/**/*.md"]' archive=../my-archive configured=true
 
 표준 라이브러리만 사용한다.
@@ -15,7 +15,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from manifest import CONFIG, expand, load_config  # noqa: E402
+from config import CONFIG, expand, load_config  # noqa: E402
 
 SKIP_DIRS = {".git", ".claude", "node_modules", "vendor", "dist", "build", "out", "target",
              ".venv", "venv", "env", "__pycache__", ".next", ".idea", ".vscode", "coverage"}
@@ -26,7 +26,7 @@ ROOT_DOCS = {"readme.md", "changelog.md", "license.md", "contributing.md", "clau
 
 def managed_dirs(cfg):
     """키트가 관리하는 폴더: 후보에서 뺀다."""
-    dirs = [cfg["agent_wiki"], cfg["handbook"], cfg.get("archive", "docs/archive")]
+    dirs = [cfg["handbook"], cfg.get("archive", "docs/archive")]
     for pattern in cfg.get("inbox", []):
         dirs.append(pattern.split("*")[0].rstrip("/"))
     return [os.path.normpath(d).replace(os.sep, "/") for d in dirs if d]
@@ -75,7 +75,7 @@ def scan(cfg):
 
 def show(cfg):
     report = {k: v for k, v in cfg.items()}
-    for key in ("init_sources", "inbox", "sources"):
+    for key in ("init_sources", "inbox"):
         report[f"{key}_matched"] = len(expand(cfg.get(key, []), cfg.get("exclude", [])))
     return report
 

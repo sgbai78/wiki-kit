@@ -9,7 +9,7 @@ DEST="$(cd "$DEST" && pwd)"
 copied=0; skipped=0
 while IFS= read -r -d '' f; do
   rel="${f#"$SRC"/}"
-  [ "$rel" = "CLAUDE.wiki.md" ] && continue
+  [ "$rel" = "CLAUDE.handbook.md" ] && continue
   if [ -e "$DEST/$rel" ]; then
     echo "  건너뜀 (이미 있음): $rel"; skipped=$((skipped+1))
   else
@@ -17,11 +17,11 @@ while IFS= read -r -d '' f; do
   fi
 done < <(find "$SRC" -type f -print0)
 
-if [ -f "$DEST/CLAUDE.md" ] && grep -q "## 프로젝트 문서와 위키" "$DEST/CLAUDE.md"; then
-  echo "  CLAUDE.md: 안내문이 이미 있어 건너뜀"
+if [ -f "$DEST/CLAUDE.md" ] && grep -qx "## 프로젝트 문서\(와 위키\)\?" "$DEST/CLAUDE.md"; then
+  echo "  CLAUDE.md: 안내문이 이미 있어 건너뜀 (예전 안내문이면 template/CLAUDE.handbook.md로 바꾸세요)"
 else
-  { [ -f "$DEST/CLAUDE.md" ] && echo; cat "$SRC/CLAUDE.wiki.md"; } >> "$DEST/CLAUDE.md"
-  echo "  CLAUDE.md: 위키 안내문 추가"
+  { [ -f "$DEST/CLAUDE.md" ] && echo; cat "$SRC/CLAUDE.handbook.md"; } >> "$DEST/CLAUDE.md"
+  echo "  CLAUDE.md: 핸드북 안내문 추가"
 fi
 echo "완료: $copied개 복사, $skipped개 건너뜀"
 echo "다음: 이 프로젝트에서 Claude Code를 새로 열고 /handbook init"

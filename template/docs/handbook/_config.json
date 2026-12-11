@@ -2,29 +2,19 @@
   "configured": false,
   "project": "",
   "audience": "",
-
   "init_sources": [],
   "inbox": [
     "docs/inbox/**/*.md"
   ],
-  "sources": [
-    "docs/handbook/**/*.md"
-  ],
   "exclude": [
-    "docs/handbook/_*",
-    "docs/handbook/*README.md",
-    "docs/wiki/**",
+    "docs/handbook/**",
     "docs/archive/**",
     "**/node_modules/**"
   ],
-
   "archive": "docs/archive",
   "archive_link_base": "",
-
   "commit_mode": "ask",
-  "commit_prefix": "docs(wiki)",
-
-  "agent_wiki": "docs/wiki",
+  "commit_prefix": "docs(handbook)",
   "handbook": "docs/handbook",
   "batch_chars": 60000,
   "parallel": 4
