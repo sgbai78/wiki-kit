@@ -27,6 +27,8 @@ SECTION_KEY = "CLAUDE.md#프로젝트 문서"
 SAMPLES = {"docs/handbook/가이드/핸드북을-관리하는-방법.md"}
 SECTION_HEADING = re.compile(r"^## 프로젝트 문서(와 위키)?\s*$", re.M)
 VERSION = re.compile(r"^## v(\d+)\b.*$", re.M)
+# 프로젝트에 커밋되지 않게 사용자 홈에 둠
+KIT_HOME = os.path.join(os.path.expanduser("~"), ".wiki-kit.json")
 
 
 def sha(text):
@@ -159,6 +161,8 @@ def main():
     latest, entries = changelog()
     installed = manifest.get("version", 0)
     write(MANIFEST, json.dumps({"version": latest, "files": files}, ensure_ascii=False, indent=2) + "\n")
+    with open(KIT_HOME, "w", encoding="utf-8", newline="") as fh:
+        fh.write(json.dumps({"kit": KIT.replace(os.sep, "/")}, ensure_ascii=False) + "\n")
 
     labels = {
         "add": "추가", "update": "새 버전으로 바꿈", "remove": "키트에서 빠져 지움",

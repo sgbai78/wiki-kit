@@ -27,6 +27,7 @@ GENERIC_NAME = re.compile(
     r"^(image|img|pasted[ _-]?image|screenshot|screen[ _-]?shot|스크린샷|화면[ _-]?캡처|캡처|untitled)([ _().-].*)?$|^[\d _:.T-]+$",
     re.I,
 )
+PLACEHOLDER_ALT = re.compile(r"^(alt|alt[ _-]?text|image|img|이미지|그림|사진|대체[ _-]?텍스트)$", re.I)
 
 
 def is_private(path):
@@ -63,6 +64,11 @@ def slug(text):
     text = re.sub(r"[^\w\s-]", "", text).strip()
     text = re.sub(r"[\s_]+", "-", text)
     return text[:40].strip("-")
+
+
+def meaningful_alt(alt):
+    alt = alt.strip()
+    return "" if PLACEHOLDER_ALT.match(alt) or GENERIC_NAME.match(alt) else alt
 
 
 def image_refs(doc, text):
@@ -106,7 +112,7 @@ def free_name(directory, name, taken):
 
 def build_plan(root):
     docs = handbook_files(root, want_images=False)
-    texts, refs, users = {}, {}, {}
+    texts, refs, users, no_alt = {}, {}, {}, []
     for doc in docs:
         with open(doc, encoding="utf-8", newline="") as f:
             texts[doc] = f.read()
@@ -117,7 +123,9 @@ def build_plan(root):
             refs.setdefault(doc, []).append((start, end, path))
             entry = users.setdefault(path, {"docs": set(), "alt": ""})
             entry["docs"].add(doc)
-            entry["alt"] = entry["alt"] or alt.strip()
+            entry["alt"] = entry["alt"] or meaningful_alt(alt)
+            if not meaningful_alt(alt):
+                no_alt.append((doc, path))
 
     moves, missing, shared, taken = {}, [], [], set()
     for path in sorted(users):
@@ -142,7 +150,7 @@ def build_plan(root):
 
     used = set(users)
     unused = [p for p in handbook_files(root, want_images=True) if p not in used]
-    return {"texts": texts, "refs": refs, "moves": moves, "missing": missing, "shared": shared, "unused": unused}
+    return {"texts": texts, "refs": refs, "moves": moves, "missing": missing, "shared": shared, "unused": unused, "no_alt": no_alt}
 
 
 def apply_moves(root, plan):
@@ -189,7 +197,11 @@ def show(plan, quiet=False):
         print(f"어느 문서도 쓰지 않는 이미지 {len(plan['unused'])}개:")
         for path in plan["unused"]:
             print(f"  {path}")
-    if not quiet and not any(plan[k] for k in ("moves", "shared", "missing", "unused")):
+    if plan["no_alt"]:
+        print(f"대체 텍스트가 비었거나 기본 문구인 이미지 {len(plan['no_alt'])}개 (대체 텍스트를 쓰면 다음 실행 때 이름도 바뀜):")
+        for doc, path in plan["no_alt"]:
+            print(f"  {path} ← {doc}")
+    if not quiet and not any(plan[k] for k in ("moves", "shared", "missing", "unused", "no_alt")):
         print("정리할 이미지 없음")
 
 

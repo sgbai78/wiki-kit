@@ -244,6 +244,8 @@ def lint_handbook(cfg):
         rep.warn(src, f"이미지 위치가 _style.md 4.2 와 다름 ({dest}) → python3 scripts/handbook/toc.py")
     for path in plan["unused"]:
         rep.warn(path, "어느 문서도 쓰지 않는 이미지 → 사용자에게 확인한 뒤 python3 scripts/handbook/assets.py --apply --delete-unused")
+    for doc, path in plan["no_alt"]:
+        rep.warn(doc, f"대체 텍스트가 비었거나 기본 문구인 이미지 ({path}) → 이미지가 보여주는 내용을 쓸 것 (_style.md 4.2)")
     reported = {e.split(" → ")[-1] for e in rep.errors}
     for path, docs in plan["missing"]:
         if not any(os.path.basename(path) in r for r in reported):
@@ -253,12 +255,27 @@ def lint_handbook(cfg):
     return rep
 
 
+def kit_latest():
+    home = os.path.join(os.path.expanduser("~"), ".wiki-kit.json")
+    if not os.path.exists(home):
+        return None, None
+    kit = json.load(open(home, encoding="utf-8")).get("kit", "")
+    changelog = os.path.join(kit, "CHANGELOG.md")
+    if not kit or not os.path.exists(changelog):
+        return None, None
+    versions = [int(v) for v in re.findall(r"^## v(\d+)\b", open(changelog, encoding="utf-8").read(), re.M)]
+    return (max(versions), kit) if versions else (None, None)
+
+
 def print_kit(cfg):
     manifest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit-manifest.json")
     restyle = os.path.join(cfg["handbook"], "_restyle.json")
     version = json.load(open(manifest, encoding="utf-8"))["version"] if os.path.exists(manifest) else "?"
     pending = json.load(open(restyle, encoding="utf-8"))["pending"] if os.path.exists(restyle) else []
     print(f"\n== 키트 ==\n  설치된 버전 v{version}")
+    latest, kit = kit_latest()
+    if latest and isinstance(version, int) and latest > version:
+        print(f'  키트 저장소({kit})에 새 버전 v{latest} 있음 → 터미널에서 python3 "{kit}/install.py" .')
     if pending:
         print(f"  이미 쓴 문서에 적용하지 않은 작성 규칙: {', '.join(pending)} → /handbook restyle")
 
