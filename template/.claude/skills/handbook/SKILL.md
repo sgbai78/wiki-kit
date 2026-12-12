@@ -41,7 +41,7 @@ argument-hint: absorb | init | setup | restyle [규칙 번호] | plan | lint
 **중간에 멈췄다가 다시 실행한 경우:** `docs/handbook/_archive-plan.json`이 남아 있으면 이어서 한다. `_plan.md`의 문서 가운데 파일이 없는 것을 찾는다. 있으면 5단계에서 그 문서만 쓰고 6단계부터 진행한다. 없으면 6단계부터 진행한다.
 
 1. **확인**
-   - `_archive-plan.json`이 없는데 `docs/handbook/` 아래에 `_`로 시작하지 않는 문서가 있으면, 이미 init이 끝난 것이다. 멈추고 `absorb`를 쓰라고 안내한다.
+   - `_archive-plan.json`이 없는데 `docs/handbook/` 아래에 `_`로 시작하지 않는 문서가 있으면, 이미 init이 끝난 것이다. 키트가 넣은 `가이드/핸드북을-관리하는-방법.md`는 세지 않는다. 멈추고 `absorb`를 쓰라고 안내한다.
    - `_config.json`의 `configured`가 `true`가 아니면 위의 **setup**을 먼저 실행한다. `true`면 현재 설정(정리할 원본, 아카이브 위치)을 한 줄로 보여주고 그대로 진행한다. 사용자가 바꾸고 싶어 하면 setup을 실행한다.
 2. **아카이브 계획**: `python3 scripts/handbook/archive.py plan --init`를 실행한다. 원본마다 아카이브 ref가 정해지고, writer들이 각주에 이 ref를 쓴다. 아직 아무것도 옮기지 않는다. `count`가 0이면 setup을 다시 실행한다. 사용자에게 원본 수, 글자 수, 아카이브 위치를 알리고 진행할지 묻는다.
 3. **주제 분류**: 원본을 글자 수 합이 `config.batch_chars`를 넘지 않게 묶고, 묶음마다 `inbox-triager`를 **init 모드**로 시작한다 (한 번에 `config.parallel`개씩). 작업 지시: 모드(init), 메모 경로 목록. 결과는 원본별 주제와 제안 문서다.

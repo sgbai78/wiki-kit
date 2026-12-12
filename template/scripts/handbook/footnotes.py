@@ -42,7 +42,7 @@ def main():
             continue
         new = renumber(text)
         if new != text:
-            with open(f, "w", encoding="utf-8") as fh:
+            with open(f, "w", encoding="utf-8", newline="") as fh:
                 fh.write(new)
             print(f"고침 {f}")
 

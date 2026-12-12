@@ -83,7 +83,7 @@ def cmd_plan(cfg, init):
         "items": items,
     }
     os.makedirs(os.path.dirname(plan_path(cfg)), exist_ok=True)
-    with open(plan_path(cfg), "w", encoding="utf-8") as fh:
+    with open(plan_path(cfg), "w", encoding="utf-8", newline="") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
         fh.write("\n")
     print(json.dumps({"plan": plan_path(cfg), "count": len(items),
@@ -163,7 +163,7 @@ def cmd_move(cfg, absorbed_path, dry):
             "absorbed_into": absorbed.get(src, []),
         })
         os.makedirs(os.path.dirname(dest), exist_ok=True)
-        with open(dest, "w", encoding="utf-8") as fh:
+        with open(dest, "w", encoding="utf-8", newline="") as fh:
             fh.write(text)
         os.remove(src)
         try:

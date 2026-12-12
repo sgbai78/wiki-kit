@@ -100,7 +100,7 @@ def set_values(pairs):
         pattern = f"{archive}/**"
         if pattern not in cfg.setdefault("exclude", []):
             cfg["exclude"].append(pattern)
-    with open(CONFIG, "w", encoding="utf-8") as fh:
+    with open(CONFIG, "w", encoding="utf-8", newline="") as fh:
         json.dump(cfg, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
     print(json.dumps(show(cfg), ensure_ascii=False, indent=1))

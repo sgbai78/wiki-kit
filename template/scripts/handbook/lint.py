@@ -168,6 +168,15 @@ class Report:
             print("  문제 없음")
 
 
+def kit_docs(root):
+    manifest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit-manifest.json")
+    if not os.path.exists(manifest):
+        return set()
+    with open(manifest, encoding="utf-8") as fh:
+        files = json.load(fh)["files"]
+    return {f for f in files if f.startswith(root + "/") and f.endswith(".md") and "/_" not in f}
+
+
 def lint_handbook(cfg):
     root = cfg["handbook"]
     rep = Report(f"핸드북 ({root})")
@@ -175,7 +184,7 @@ def lint_handbook(cfg):
     home = f"{root}/README.md"
     articles = [f for f in files if f != home]
     rep.info.append(f"문서 {len(articles)}개")
-    if not articles:
+    if not set(articles) - kit_docs(root):
         rep.info.append("아직 비어 있음 (/handbook init 으로 생성)")
         return rep
     if not os.path.exists(home):

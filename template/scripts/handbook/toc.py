@@ -77,7 +77,7 @@ def main():
             sys.exit(f"{toc_path(cfg)} 가 최신이 아닙니다: python3 scripts/handbook/toc.py")
         return
     text = render(cfg["handbook"])
-    with open(toc_path(cfg), "w", encoding="utf-8") as fh:
+    with open(toc_path(cfg), "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
     print(f"{toc_path(cfg)}: 문서 {text.count(chr(10) + '- ')}개, {len(text)}자")
     tidy(cfg["handbook"], quiet=True)

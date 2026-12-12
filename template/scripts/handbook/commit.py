@@ -2,7 +2,7 @@
 """문서 변경만 골라 커밋한다. 코드 변경은 커밋에 넣지 않는다.
 
   python3 scripts/handbook/commit.py preview                     커밋될 문서 파일과, 커밋되지 않을 다른 변경 수
-  python3 scripts/handbook/commit.py run -m "메시지" [파일 ...]   문서 변경을 커밋 (메시지 앞에 commit_prefix 가 붙는다)
+  python3 scripts/handbook/commit.py run -m "메시지" [파일 ...]   문서 변경을 커밋 (메시지 앞에 commit_prefix 가 붙는다. 빈 문자열이면 붙이지 않는다)
 
 문서 변경: 핸드북, inbox, 프로젝트 안 아카이브 폴더의 변경과, 아카이브로 옮겨져 사라진 원본(init_sources, inbox).
 run 에 파일을 주면 그 파일만 커밋한다. 같은 폴더를 다른 작업이 고치고 있을 때 쓴다.
@@ -103,7 +103,7 @@ def preview(cfg):
 
 def commit(cfg, message, only):
     prefix = cfg.get("commit_prefix", DEFAULT_PREFIX)
-    full = message if message.startswith(prefix) else f"{prefix}: {message}"
+    full = message if not prefix or message.startswith(prefix) else f"{prefix}: {message}"
     changes, separate = doc_changes(cfg)
     files = sorted(changes)
     if only:

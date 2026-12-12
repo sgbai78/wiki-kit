@@ -23,6 +23,8 @@ RESTYLE = "docs/handbook/_restyle.json"
 RESTYLE_CMD = re.compile(r"/handbook restyle ([\d.]+)")
 SECTION_FILE = "CLAUDE.handbook.md"
 SECTION_KEY = "CLAUDE.md#프로젝트 문서"
+# 사용자가 지운 뒤에는 갱신 때 다시 넣지 않는 파일
+SAMPLES = {"docs/handbook/가이드/핸드북을-관리하는-방법.md"}
 SECTION_HEADING = re.compile(r"^## 프로젝트 문서(와 위키)?\s*$", re.M)
 VERSION = re.compile(r"^## v(\d+)\b.*$", re.M)
 
@@ -38,14 +40,17 @@ def read(path):
 
 def write(path, text):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
 
 
 def template_files():
     out = {}
-    for root, _, files in os.walk(TEMPLATE):
+    for root, dirs, files in os.walk(TEMPLATE):
+        dirs[:] = [d for d in dirs if d != "__pycache__"]
         for name in files:
+            if name.endswith(".pyc"):
+                continue
             full = os.path.join(root, name)
             rel = os.path.relpath(full, TEMPLATE).replace(os.sep, "/")
             if rel not in (SECTION_FILE, CONFIG):
@@ -102,6 +107,9 @@ def main():
     for rel, full in template_files().items():
         tpl = read(full)
         local = read(rel) if os.path.exists(rel) else None
+        if rel in SAMPLES and local is None and rel in old:
+            files[rel] = old[rel]
+            continue
         action = decide(local, tpl, old.get(rel))
         if action in ("add", "update"):
             write(rel, tpl)

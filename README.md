@@ -174,6 +174,7 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 - 작업 중인 코드 변경은 커밋에 들어가지 않는다. 스테이징한 코드 변경도 스테이징 상태로 남는다.
 - 같은 문서 폴더를 다른 작업이 고치고 있으면, Claude가 이번 작업의 파일만 골라 커밋한다.
 - 커밋 메시지는 `docs(handbook):`로 시작한다. 예: `docs(handbook): 메모 3개 반영 — 세션 TTL, 배포 절차`
+- 커밋 메시지 머리말을 쓰지 않는 프로젝트는 `_config.json`의 `commit_prefix`를 빈 문자열(`""`)로 둔다. 이때는 아래 3번처럼 경로로 이력을 나눠 본다. 예: `git log --oneline -- docs/`
 
 이력을 볼 때는 아래 명령으로 나눠 본다.
 
@@ -285,6 +286,7 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 | `docs/handbook/_restyle.json` | 이미 쓴 문서에 아직 적용하지 않은 작성 규칙. 키트를 갱신할 때 생기고, `/handbook restyle`이 비운다 |
 | `docs/handbook/_style.md` | 핸드북 작성 규칙. BLUF와 STE 규칙, 한 사실 한 문서 규칙, 사실이 바뀔 때의 처리 기준이 있다 |
 | `docs/handbook/_templates/` | 문서 템플릿 5개, 완성 예시 1개 |
+| `docs/handbook/가이드/핸드북을-관리하는-방법.md` | 이 키트의 사용법을 핸드북 문서로 쓴 것. 프로젝트 사람들이 README 없이도 핸드북 관리 방법을 찾는다. 지우면 갱신할 때 다시 넣지 않는다 |
 | `docs/inbox/`, `docs/archive/`, `docs/handbook/assets/` | 빈 폴더 |
 
 ## 7. 설정
@@ -304,7 +306,7 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 | `archive` | 아카이브 위치. 프로젝트 밖이어도 된다 | `"../myproj-archive"` |
 | `archive_link_base` | 아카이브의 웹 주소. 있으면 각주가 링크가 된다 | `"https://git.company.com/..."` |
 | `commit_mode` | 문서 커밋 방식: `ask` (묻는다), `always` (묻지 않고 커밋), `never` (커밋하지 않음) | `"ask"` |
-| `commit_prefix` | 문서 커밋 메시지의 접두어 | `"docs(handbook)"` |
+| `commit_prefix` | 문서 커밋 메시지의 접두어. 빈 문자열이면 접두어를 붙이지 않는다 | `"docs(handbook)"` |
 | `batch_chars` | 분류 에이전트 하나가 읽을 메모의 글자 수 상한 | `60000` |
 | `parallel` | 동시에 실행할 에이전트 수 | `4` |
 
