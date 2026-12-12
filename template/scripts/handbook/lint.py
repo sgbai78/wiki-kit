@@ -14,6 +14,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from assets import build_plan  # noqa: E402
 from config import list_files, load_config  # noqa: E402
 from toc import is_current, toc_path  # noqa: E402
 
@@ -37,6 +38,66 @@ def frontmatter(text):
         if m:
             fm[m.group(1)] = m.group(2).strip()
     return fm, text[end + 4:]
+
+
+def closing_quote(v):
+    i = 1
+    while i < len(v):
+        if v[0] == '"' and v[i] == "\\":
+            i += 2
+            continue
+        if v[i] == v[0]:
+            if v[0] == "'" and v[i + 1:i + 2] == "'":
+                i += 2
+                continue
+            return i
+        i += 1
+    return -1
+
+
+def plain_problem(v, in_list):
+    if not v:
+        return None
+    if v[0] in "\"'":
+        end = closing_quote(v)
+        if end == -1:
+            return "따옴표가 닫히지 않음"
+        rest = v[end + 1:].strip()
+        return "닫는 따옴표 뒤에 글자가 있음" if rest and not rest.startswith("#") else None
+    if v[0] in "[]{}&*!|>%@`," or v[:2] in ("- ", "? ", ": ") or v in ("-", "?", ":"):
+        return f"값이 YAML 기호 '{v[0]}' 로 시작함"
+    if re.search(r"\s#", v):
+        return "' #' 뒤가 YAML 주석으로 잘림"
+    if re.search(r":(\s|$)", v):
+        return "':' 뒤에 공백이 있음 (YAML이 새 키로 읽음)"
+    if in_list and re.search(r"[\[\]{}]", v):
+        return "목록 항목 안에 괄호가 있음"
+    return None
+
+
+def frontmatter_problems(text):
+    end = text.find("\n---", 3)
+    out = []
+    for line in text[3:end].splitlines()[1:]:
+        if not line.strip() or line.lstrip().startswith("#") or line[0] in " \t":
+            continue
+        m = re.match(r"^([A-Za-z_][\w-]*):(?:\s+(.*))?$", line)
+        if not m:
+            out.append(f"'{line[:30]}' 줄이 'key: value' 형식이 아님")
+            continue
+        key, v = m.group(1), (m.group(2) or "").strip()
+        if v.startswith("["):
+            close = v.find("]")
+            rest = v[close + 1:].strip() if close != -1 else ""
+            problem = "목록의 ']' 가 없음" if close == -1 else (
+                "']' 뒤에 글자가 있음" if rest and not rest.startswith("#") else None)
+            items = v[1:close].split(",") if close != -1 else []
+            problem = problem or next((p for p in (plain_problem(x.strip(), True) for x in items) if p), None)
+        else:
+            problem = plain_problem(v, False)
+        if problem:
+            out.append(f"frontmatter '{key}': {problem} → 문제 문자를 빼거나 값 전체를 큰따옴표로 감쌀 것 (_style.md 3장)")
+    return out
 
 
 def links_in(body):
@@ -122,7 +183,7 @@ def lint_handbook(cfg):
     planned = planned_archive_paths(cfg)
     inbound = collections.Counter()
     owners = collections.defaultdict(list)
-    diagrams = images = 0
+    diagrams = 0
     for f in files:
         with open(f, encoding="utf-8") as fh:
             text = fh.read()
@@ -138,12 +199,13 @@ def lint_handbook(cfg):
         for problem in footnote_problems(body):
             rep.err(f, f"각주 {problem}")
         diagrams += body.count("```mermaid")
-        images += len(re.findall(r"!\[[^\]]*\]\(", body))
         if f == home:
             continue
         if fm is None:
             rep.err(f, "frontmatter 없음")
             continue
+        for problem in frontmatter_problems(text):
+            rep.err(f, problem)
         for key in ("title", "category", "summary", "updated"):
             if not fm.get(key):
                 rep.err(f, f"frontmatter '{key}' 없음")
@@ -168,6 +230,16 @@ def lint_handbook(cfg):
             rep.warn(f, "어디에서도 링크되지 않음 (고아 문서)")
     if not is_current(cfg):
         rep.err(toc_path(cfg), "목차가 최신이 아님 → python3 scripts/handbook/toc.py")
+    plan = build_plan(root)
+    for src, dest in plan["moves"].items():
+        rep.warn(src, f"이미지 위치가 _style.md 4.2 와 다름 ({dest}) → python3 scripts/handbook/toc.py")
+    for path in plan["unused"]:
+        rep.warn(path, "어느 문서도 쓰지 않는 이미지 → 사용자에게 확인한 뒤 python3 scripts/handbook/assets.py --apply --delete-unused")
+    reported = {e.split(" → ")[-1] for e in rep.errors}
+    for path, docs in plan["missing"]:
+        if not any(os.path.basename(path) in r for r in reported):
+            rep.err(", ".join(docs), f"이미지 대상 없음 → {path}")
+    images = sum(len(v) for v in plan["refs"].values())
     rep.info.append(f"다이어그램 {diagrams}개, 이미지 {images}개")
     return rep
 

@@ -48,7 +48,7 @@ argument-hint: absorb | init | setup | restyle [규칙 번호] | plan | lint
 4. **계획**: 아래 'plan'을 실행하고, 계획을 보여준 뒤 이대로 진행할지 묻는다 (AskUserQuestion: 진행 / `_plan.md`를 고친 뒤 다시 실행).
 5. **작성**: 계획의 문서마다 `handbook-writer`를 **init 모드**로 시작한다. 한 번에 `config.parallel`개씩 실행한다. 작업 지시: 모드(init), 제목, 종류, 저장 경로, 템플릿 경로, 근거 원본과 원본별 주제(계획 표의 '근거' 칸), 계획의 전체 문서 목록(경로, 제목, 맡은 주제), 오늘 날짜. 실패하면 한 번 다시 실행하고, 또 실패하면 기록한다.
 6. **편집**: `handbook-editor`를 시작한다. 작업 지시: 작성된 문서 목록, 오늘 날짜, 최근 변경으로 쓸 한 줄("핸드북 처음 작성").
-7. **검토 요청**: `python3 scripts/handbook/lint.py` 결과, 문서 수, `TODO(사람)` 목록, 불일치 알림 수, writer들이 코드와 대조해서 고친 서술 수(`code_checked`)를 보여준다. 그리고 이렇게 안내한다: "`docs/handbook/README.md`부터 열어 확인하세요. 승인하면 원본 N개를 아카이브(`<경로>`)로 옮깁니다." AskUserQuestion으로 묻는다: 승인 / 보류 (원본은 그대로 두고 여기서 멈춤. 나중에 `/handbook init`을 다시 실행하면 이어서 한다).
+7. **검토 요청**: `python3 scripts/handbook/lint.py` 결과, 문서 수, `TODO(사람)` 목록, 불일치 알림 수, writer들이 코드와 대조해서 고친 서술 수(`code_checked`)를 보여준다. editor의 `unused_images`가 있으면 아래 **쓰지 않는 이미지**를 먼저 실행한다. 그리고 이렇게 안내한다: "`docs/handbook/README.md`부터 열어 확인하세요. 승인하면 원본 N개를 아카이브(`<경로>`)로 옮깁니다." AskUserQuestion으로 묻는다: 승인 / 보류 (원본은 그대로 두고 여기서 멈춤. 나중에 `/handbook init`을 다시 실행하면 이어서 한다).
 8. **승인되면**
    - writer들의 `sources_used`로 `{원본 경로: [핸드북 문서 경로, ...]}`를 만들어 `docs/handbook/_absorbed.json`에 쓴다.
    - `python3 scripts/handbook/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다.
@@ -62,7 +62,7 @@ argument-hint: absorb | init | setup | restyle [규칙 번호] | plan | lint
 3. **반영 계획**: triager 결과를 대상 문서별로 모은다. 새 문서 제안 가운데 같은 주제는 하나로 합친다. 같은 사실이 두 문서에 배정됐으면 그 사실을 주로 다루는 문서 하나에만 배정하고, 다른 문서는 링크만 하게 한다. 사용자에게 표로 보여준다: 고칠 기존 문서(반영할 주제 요약), 새 문서, 반영하지 않는 메모(이유). 진행할지 묻는다.
 4. **작성**: 대상 문서마다 `handbook-writer`를 **absorb 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(absorb), 대상 경로, 새 문서 여부, 종류, 템플릿 경로, 반영할 메모 경로와 메모별 주제 요약과 kind(add/change/conflict), 전체 문서 목록, 오늘 날짜.
 5. **편집**: `handbook-editor`를 시작한다. 작업 지시: 새 문서 목록, 고친 문서 목록, 최근 변경 한 줄 ("YYYY-MM-DD: 메모 N개 반영 — 주요 주제"). N은 실제로 반영한 메모 수이고, skip한 메모는 세지 않는다.
-6. **검토 요청**: `git status --short docs/handbook`와 `git diff --stat docs/handbook`를 보여주고, 바뀐 부분을 확인하라고 안내한다 (`git diff docs/handbook`). AskUserQuestion으로 묻는다: 승인 / 되돌리기.
+6. **검토 요청**: editor의 `unused_images`가 있으면 아래 **쓰지 않는 이미지**를 먼저 실행한다. `git status --short docs/handbook`와 `git diff --stat docs/handbook`를 보여주고, 바뀐 부분을 확인하라고 안내한다 (`git diff docs/handbook`). AskUserQuestion으로 묻는다: 승인 / 되돌리기.
    - **되돌리기**: 이번에 writer와 editor가 고친 파일은 `git restore`, 새로 만든 파일은 삭제한다 (그 밖의 파일은 건드리지 않는다). `python3 scripts/handbook/archive.py cancel`을 실행한다. 메모는 inbox에 그대로 남는다.
 7. **승인되면**: `docs/handbook/_absorbed.json`을 쓴다 (skip된 메모는 빈 목록). `python3 scripts/handbook/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다. 이어서 **커밋 단계**를 실행한다. 메시지는 absorb 내용으로 쓴다 (예: `메모 3개 반영 — 세션 TTL, 배포 절차`).
 8. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 아카이브 위치, 사람이 할 일, 커밋 결과를 보고한다.
@@ -102,5 +102,8 @@ argument-hint: absorb | init | setup | restyle [규칙 번호] | plan | lint
 4. 커밋하기로 했으면 `python3 scripts/handbook/commit.py run -m "<메시지>"`를 실행한다. 이번 작업이 바꾸지 않은 파일이 섞여 있었으면 이번 작업의 파일만 인자로 준다: `run -m "<메시지>" <파일> ...`.
 5. 보고에 커밋 해시를 쓴다. push는 하지 않는다. 아카이브가 별도 저장소면 그 저장소도 push가 필요하다고 안내한다.
 
+## 쓰지 않는 이미지 (init, absorb, lint가 같이 쓴다)
+어느 문서도 쓰지 않는 이미지 목록을 보여주고 AskUserQuestion으로 묻는다: 지우기 / 남겨 두기. 지우기로 하면 `python3 scripts/handbook/assets.py --apply --delete-unused`를 실행한다. 묻지 않고 지우지 않는다.
+
 ## lint
-`python3 scripts/handbook/lint.py`를 실행하고 결과를 요약한다. 목차가 최신이 아니라는 ERROR는 `python3 scripts/handbook/toc.py`로 고친다. inbox에 메모가 있으면 `/handbook absorb`를 권한다.
+`python3 scripts/handbook/lint.py`를 실행하고 결과를 요약한다. 목차가 최신이 아니라는 ERROR와 이미지 위치 WARN은 `python3 scripts/handbook/toc.py`로 고친다. frontmatter ERROR는 그 문서의 값에서 문제 문자를 빼서 고친다 (`_style.md` 3장). 쓰지 않는 이미지 WARN이 있으면 **쓰지 않는 이미지**를 실행한다. inbox에 메모가 있으면 `/handbook absorb`를 권한다.

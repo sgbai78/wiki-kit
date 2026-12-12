@@ -109,6 +109,7 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 |---|---|---|
 | 새 메모를 반영할 때 | `docs/inbox/` → 채팅창 | 파일을 넣고 `/handbook absorb` |
 | 핸드북을 직접 고쳤을 때 | 터미널 | `python3 scripts/handbook/toc.py` 후 `python3 scripts/handbook/lint.py` |
+| 문서에 이미지를 넣었을 때 | 터미널 | `python3 scripts/handbook/toc.py` |
 | 상태 확인 방법 | 채팅창 | `/handbook lint` |
 | 상태 확인 방법 (Claude 없이) | 터미널 | `python3 scripts/handbook/lint.py` |
 | 설정 변경 방법 | 채팅창 | `/handbook setup` |
@@ -149,10 +150,12 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
    - 지금도 마주칠 수 있는 이전 동작(옛 버전 기기, 남아 있는 데이터)은 관련 절이나 `## 주의 사항`에 쓴다.
    - 바꾼 이유는 결정기록 문서에 쓴다.
    - 그 밖의 이전 내용은 지운다.
-2. `title`, `summary`, `tags`를 바꿨거나 문서를 더하거나 지웠으면 목차를 다시 만든다.
+2. `title`, `summary`, `tags`를 바꿨거나, 문서를 더하거나 지웠거나, 이미지를 넣거나 뺐으면 목차를 다시 만든다.
    ```bash
    python3 scripts/handbook/toc.py
    ```
+   - 이 명령은 문서가 쓰는 이미지를 `docs/handbook/assets/<문서 이름>/`으로 옮기고 링크를 고친다. `image.png`처럼 자동으로 붙은 파일 이름은 대체 텍스트로 바꾼다.
+   - 어느 문서도 쓰지 않는 이미지가 있으면 지울지 묻는다. 터미널이 아닌 곳에서 실행하면 묻지 않고 목록만 보여준다.
 3. 검사를 실행한다. ERROR가 없어야 한다.
    ```bash
    python3 scripts/handbook/lint.py
@@ -269,8 +272,9 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 | `.claude/agents/handbook-writer.md` | 문서 한 편을 쓰거나 고친다. init에서는 원본을 코드와 대조한다 |
 | `.claude/agents/inbox-triager.md` | 메모의 주제를 나누고, 주제마다 맡을 문서를 정한다 |
 | `.claude/agents/handbook-editor.md` | 대문, 분류 목차, 용어집, `_toc.md`를 만들고 링크를 정리한다 |
-| `scripts/handbook/toc.py` | 문서 frontmatter로 `_toc.md`를 만든다. `--check`는 최신 여부만 검사한다 |
-| `scripts/handbook/lint.py` | 깨진 링크, 빠진 출처, 정의가 없거나 쓰이지 않는 각주, 고아 문서, 오래된 목차, 두 문서에 있는 같은 절차를 찾는다 |
+| `scripts/handbook/toc.py` | 문서 frontmatter로 `_toc.md`를 만들고, 이미지를 정리한다. `--check`는 최신 여부만 검사한다 |
+| `scripts/handbook/lint.py` | 깨진 링크, YAML로 읽히지 않는 frontmatter, 빠진 출처, 정의가 없거나 쓰이지 않는 각주, 고아 문서, 오래된 목차, 두 문서에 있는 같은 절차, 자리가 틀리거나 쓰이지 않는 이미지를 찾는다 |
+| `scripts/handbook/assets.py` | 문서가 쓰는 이미지를 `assets/<문서 이름>/`으로 옮긴다. `--apply --delete-unused`는 쓰지 않는 이미지를 지운다 |
 | `scripts/handbook/footnotes.py` | 각주 번호를 본문 순서대로 다시 매긴다. 번호만 바꾼 커밋으로 따로 남긴다 |
 | `scripts/handbook/archive.py` | 원본 메모를 아카이브로 옮긴다. 이미지도 복사한다 |
 | `scripts/handbook/commit.py` | 문서 변경만 골라 커밋한다 |
@@ -350,7 +354,7 @@ Claude 에이전트는 출처(문서 경로와 절 제목)를 같이 말한다. 
 > **주의: 핸드북을 고친 뒤 `lint.py`를 실행하십시오.** 목차가 최신이 아니면 ERROR가 납니다. 에이전트는 목차로 문서를 고르므로, 오래된 목차는 잘못된 문서로 안내합니다.
 
 - **문서 크기.** 400줄이 넘는 문서는 에이전트가 통째로 읽는 경우가 있다. lint가 40KB가 넘는 문서를 경고하면 하위 문서로 나눈다.
-- **이미지.** Claude는 원본 메모의 이미지를 `docs/handbook/assets/`에 복사한다. 아카이브에도 복사한다. 원래 이미지 파일은 지우지 않는다.
+- **이미지.** Claude는 원본 메모의 이미지를 `docs/handbook/assets/`에 복사한다. 아카이브에도 복사한다. 원래 이미지 파일은 지우지 않는다. 사람이 문서에 붙여넣은 이미지는 `toc.py`가 `assets/<문서 이름>/`으로 옮긴다.
 - **스크린샷.** Claude는 스크린샷을 만들지 않는다. 대신 `TODO(사람)` 표시를 남긴다. 사용자가 이 표시를 보고 스크린샷을 넣는다.
 - **Mermaid.** GitHub, GitLab, Obsidian, VS Code는 Mermaid를 그림으로 보여준다. 다른 뷰어에서는 `mmdc`로 SVG 파일을 만든다.
 - **CI.** `lint.py`와 `toc.py --check`는 Claude 없이 실행된다. CI에 넣을 수 있다.

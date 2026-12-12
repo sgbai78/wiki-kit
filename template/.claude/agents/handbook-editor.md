@@ -21,11 +21,13 @@ model: sonnet
    - 분류별 목록.
    - "아직 확인되지 않은 것": `Grep "문서 간 불일치" docs/handbook`으로 찾은 알림 가운데 중요한 것 5개 이내. 각 문서로 링크한다.
    - "최근 변경": 작업 지시로 받은 변경 목록을 맨 위에 추가한다. 기존 항목은 남기고, 15개를 넘으면 오래된 것부터 지운다.
-4. **목차**: `python3 scripts/handbook/toc.py`를 실행한다. 문서의 `summary`가 비었거나 문서 내용과 맞지 않으면 그 문서의 frontmatter만 고치고 다시 실행한다.
+4. **목차**: `python3 scripts/handbook/toc.py`를 실행한다. 문서의 `summary`가 비었거나 문서 내용과 맞지 않으면 그 문서의 frontmatter만 고치고 다시 실행한다. 이 명령은 이미지도 옮긴다. 출력의 '어느 문서도 쓰지 않는 이미지' 목록은 지우지 말고 결과의 `unused_images`에 넣는다.
 5. **연결 점검**: `python3 scripts/handbook/lint.py`를 실행한다.
    - 깨진 링크: 대상 문서가 계획에서 빠졌으면 링크를 일반 텍스트로 바꾼다.
    - 고아 문서: 알맞은 분류 목차나 대문에서 링크한다.
    - 같은 절 경고: 절을 옮기지 말고 경고 목록을 결과의 `duplicates`에 넣는다. 어느 문서가 주인인지는 편집장이 정한다.
+   - frontmatter ERROR: 그 문서의 `summary`나 `tags`에서 문제 문자를 빼고 다시 실행한다 (`_style.md` 3장).
+   - 쓰지 않는 이미지 WARN: 고치지 않는다. `unused_images`에 넣는다.
    - ERROR가 0이 될 때까지 고친다.
 
 ## 하지 않는 것
@@ -36,4 +38,4 @@ model: sonnet
 
 ## 끝나면
 아래 JSON 한 줄만 답한다:
-{"home": "docs/handbook/README.md", "category_pages": <수>, "glossary_terms": <수>, "lint_errors": <남은 ERROR 수>, "lint_warnings": <WARN 수>, "duplicates": ["<같은 절 경고 줄>"]}
+{"home": "docs/handbook/README.md", "category_pages": <수>, "glossary_terms": <수>, "lint_errors": <남은 ERROR 수>, "lint_warnings": <WARN 수>, "duplicates": ["<같은 절 경고 줄>"], "unused_images": ["<이미지 경로>"]}
