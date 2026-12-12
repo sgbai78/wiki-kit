@@ -10,7 +10,7 @@
 **핸드북이란:** `docs/handbook/`에 있는 이 프로젝트의 기준 문서다. 사용자와 에이전트가 같이 읽는다.
 - 사용자는 핸드북을 직접 읽고 직접 고친다.
 - 에이전트는 `_toc.md`에서 문서를 고르고, 문서의 필요한 절만 읽는다. `scripts/handbook/toc.py`가 각 문서의 frontmatter(`title`, `summary`, `tags`)로 `_toc.md`를 만든다.
-- 새 메모는 `docs/inbox/`에 들어온다. `/handbook absorb`가 메모를 핸드북에 반영하고, 반영한 메모를 아카이브로 옮긴다.
+- 새 메모는 `docs/inbox/`에 들어온다. `/handbook update`가 메모를 핸드북에 반영하고, 반영한 메모를 아카이브로 옮긴다.
 
 **규칙이 서로 부딪칠 때의 우선순위:**
 1. 정확성: 근거 없는 사실을 쓰지 않는다 (1.1).
@@ -300,15 +300,21 @@ GitHub와 Obsidian이 지원하는 형식이다. 종류마다 쓰는 경우가 �
 핸드북은 기준 문서다. 사용자는 핸드북을 직접 고친다.
 
 1. 문서를 고친다. 사실이 바뀌었으면 8장을 따른다.
-2. `title`, `summary`, `tags`를 바꿨거나, 문서를 더하거나 지웠거나, 이미지를 넣거나 뺐으면 목차를 다시 만든다. 이 명령은 이미지도 정리한다 (4.2).
+2. 채팅창에서 `/handbook update`를 실행한다. Claude가 목차를 다시 만들고, 이미지를 정리하고, 검사 결과를 고치고, 커밋할지 묻는다. inbox에 메모가 없으면 에이전트를 부르지 않는다.
+   ```
+   /handbook update
+   ```
+
+Claude 없이 마무리하려면 터미널에서 아래를 차례로 실행한다.
+1. 목차를 다시 만든다. 이 명령은 이미지도 정리한다 (4.2).
    ```bash
    python3 scripts/handbook/toc.py
    ```
-3. 검사를 실행한다. ERROR가 없어야 한다.
+2. 검사를 실행한다. ERROR가 없어야 한다.
    ```bash
    python3 scripts/handbook/lint.py
    ```
-4. 핸드북 폴더만 커밋한다. 커밋 메시지에 바꾼 이유를 쓴다.
+3. 핸드북 폴더만 커밋한다. 커밋 메시지에 바꾼 이유를 쓴다.
    ```bash
    git commit -m "docs(handbook): 세션 TTL을 60분으로 변경" -- docs/handbook
    ```

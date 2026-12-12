@@ -268,9 +268,9 @@ def main():
     rep = lint_handbook(cfg)
     rep.show()
     inbox = list_files(cfg, "inbox")
-    print(f"\n== inbox ==\n  반영 안 된 메모 {len(inbox)}개" + (" → /handbook absorb" if inbox else ""))
+    print(f"\n== inbox ==\n  반영 안 된 메모 {len(inbox)}개" + (" → /handbook update" if inbox else ""))
     if os.path.exists(os.path.join(cfg["handbook"], "_archive-plan.json")):
-        print("  진행 중인 아카이브 계획이 있음 (_archive-plan.json): absorb/init 이 중간에 멈췄을 수 있다")
+        print("  진행 중인 아카이브 계획이 있음 (_archive-plan.json): update/init 이 중간에 멈췄을 수 있다")
     print_kit(cfg)
     sys.exit(1 if rep.errors else 0)
 

@@ -4,7 +4,7 @@
 > - 이 키트는 흩어진 md 메모를 핸드북 하나로 정리한다. 사용자와 Claude 에이전트가 같은 핸드북을 읽는다.
 > - 에이전트는 스크립트가 만든 목차(`_toc.md`)에서 문서를 고르고, 필요한 절만 읽는다.
 > - 설치 후 Claude Code에서 `/handbook init`을 한 번 실행한다.
-> - 이후에는 새 메모를 `docs/inbox/`에 넣고 `/handbook absorb`를 실행한다.
+> - 이후에는 새 메모를 `docs/inbox/`에 넣거나 핸드북을 직접 고친 뒤 `/handbook update`를 실행한다.
 > - **경고: 핸드북 변경 내용을 반드시 검토하십시오.** 검토하지 않으면 잘못된 내용이 기준 문서에 들어갑니다.
 
 *이 문서는 BLUF 구조와 ASD-STE100 문장 규칙으로 썼다. 핸드북도 같은 규칙으로 작성된다.*
@@ -107,10 +107,10 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 
 | 상황 | 위치 | 명령 |
 |---|---|---|
-| 새 메모를 반영할 때 | `docs/inbox/` → 채팅창 | 파일을 넣고 `/handbook absorb` |
-| 핸드북을 직접 고쳤을 때 | 터미널 | `python3 scripts/handbook/toc.py` 후 `python3 scripts/handbook/lint.py` |
-| 문서에 이미지를 넣었을 때 | 터미널 | `python3 scripts/handbook/toc.py` |
-| 상태 확인 방법 | 채팅창 | `/handbook lint` |
+| 새 메모를 반영할 때 | `docs/inbox/` → 채팅창 | 파일을 넣고 `/handbook update` |
+| 핸드북을 직접 고쳤을 때, 이미지를 넣었을 때 | 채팅창 | `/handbook update` |
+| 핸드북을 직접 고쳤을 때 (Claude 없이) | 터미널 | `python3 scripts/handbook/toc.py` 후 `python3 scripts/handbook/lint.py` |
+| 상태 확인 방법 (고치지 않음) | 채팅창 | `/handbook lint` |
 | 상태 확인 방법 (Claude 없이) | 터미널 | `python3 scripts/handbook/lint.py` |
 | 설정 변경 방법 | 채팅창 | `/handbook setup` |
 | 키트 새 버전 받는 방법 | 터미널 | [4.4](#44-키트-새-버전-받기) |
@@ -127,9 +127,9 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
    - 메모 하나에 주제가 여러 개 있어도 된다. Claude가 주제별로 나눈다.
    - 이미지가 있으면 메모 안에 상대 경로로 링크한다. 예: `![로그인 화면](img/login.png)`
 2. Claude 에이전트도 작업 중에 알게 된 내용을 inbox에 넣는다. 이 규칙은 설치할 때 `CLAUDE.md`에 들어간다.
-3. 메모가 몇 개 쌓이면 채팅창에 아래 명령을 입력한다. 메모마다 실행하지 않아도 된다.
+3. 메모가 몇 개 쌓이면 채팅창에 아래 명령을 입력한다. 메모마다 실행하지 않아도 된다. 예전 이름인 `/handbook absorb`도 같은 일을 한다.
    ```
-   /handbook absorb
+   /handbook update
    ```
 4. 반영 계획을 확인한다. 계획에는 고칠 문서, 새 문서, 넣지 않을 메모가 있다. 같은 사실은 한 문서에만 배정된다.
 5. 터미널에서 변경 내용을 검토한다.
@@ -150,18 +150,18 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
    - 지금도 마주칠 수 있는 이전 동작(옛 버전 기기, 남아 있는 데이터)은 관련 절이나 `## 주의 사항`에 쓴다.
    - 바꾼 이유는 결정기록 문서에 쓴다.
    - 그 밖의 이전 내용은 지운다.
-2. `title`, `summary`, `tags`를 바꿨거나, 문서를 더하거나 지웠거나, 이미지를 넣거나 뺐으면 목차를 다시 만든다.
+2. 채팅창에 아래 명령을 입력한다. inbox에 메모가 없으면 Claude는 에이전트를 부르지 않고 스크립트로만 마무리한다.
+   ```
+   /handbook update
+   ```
+   - Claude가 목차를 다시 만든다. 문서가 쓰는 이미지는 `docs/handbook/assets/<문서 이름>/`으로 옮기고 링크를 고친다. `image.png`처럼 자동으로 붙은 파일 이름은 대체 텍스트로 바꾼다.
+   - Claude가 검사를 실행하고 frontmatter 오류, 빠진 frontmatter 항목, 고아 문서를 고친다. 본문을 고친 문서는 `updated`를 오늘 날짜로 바꾼다. 깨진 링크와 같은 절 경고는 고치지 않고 보여준다.
+   - 어느 문서도 쓰지 않는 이미지가 있으면 지울지 묻는다.
+   - 마지막으로 문서 변경을 커밋할지 묻는다.
+3. Claude 없이 마무리하려면 터미널에서 목차 명령과 검사 명령을 실행하고, 핸드북 폴더만 커밋한다. 커밋 메시지에 바꾼 이유를 쓴다. 터미널이 아닌 곳에서 `toc.py`를 실행하면 쓰지 않는 이미지를 묻지 않고 목록만 보여준다.
    ```bash
    python3 scripts/handbook/toc.py
-   ```
-   - 이 명령은 문서가 쓰는 이미지를 `docs/handbook/assets/<문서 이름>/`으로 옮기고 링크를 고친다. `image.png`처럼 자동으로 붙은 파일 이름은 대체 텍스트로 바꾼다.
-   - 어느 문서도 쓰지 않는 이미지가 있으면 지울지 묻는다. 터미널이 아닌 곳에서 실행하면 묻지 않고 목록만 보여준다.
-3. 검사를 실행한다. ERROR가 없어야 한다.
-   ```bash
    python3 scripts/handbook/lint.py
-   ```
-4. 핸드북 폴더만 커밋한다. 커밋 메시지에 바꾼 이유를 쓴다.
-   ```bash
    git commit -m "docs(handbook): 세션 TTL을 60분으로 변경" -- docs/handbook
    ```
 
@@ -169,7 +169,7 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 
 코드와 핸드북을 같은 저장소에서 고치면 이력이 섞인다. 이 키트는 문서 변경을 별도 커밋으로 나눈다.
 
-- `/handbook init`, `/handbook absorb`가 끝나면 Claude가 커밋할지 묻는다.
+- `/handbook init`, `/handbook update`가 끝나면 Claude가 커밋할지 묻는다.
 - 커밋에는 문서 폴더(`docs/handbook/`, `docs/inbox/`, 프로젝트 안의 아카이브)와, 아카이브로 옮겨져 사라진 원본 메모만 들어간다.
 - 작업 중인 코드 변경은 커밋에 들어가지 않는다. 스테이징한 코드 변경도 스테이징 상태로 남는다.
 - 같은 문서 폴더를 다른 작업이 고치고 있으면, Claude가 이번 작업의 파일만 골라 커밋한다.
@@ -244,7 +244,7 @@ git config alias.lc 'log --oneline --invert-grep --grep=^docs(handbook)'
 ```mermaid
 flowchart LR
     O[원본 메모] -->|/handbook init| H[핸드북]
-    I[inbox] -->|/handbook absorb| H
+    I[inbox] -->|/handbook update| H
     O -.->|승인 후| A[(아카이브)]
     I -.->|승인 후| A
     P[사용자] -->|직접 수정| H
@@ -256,7 +256,7 @@ flowchart LR
 
 | 위치 | 역할 | 수정하는 주체 |
 |---|---|---|
-| 핸드북 | 기준 문서. 다이어그램, 이미지, 각주 출처가 있다 | 사용자, `/handbook init`, `/handbook absorb` |
+| 핸드북 | 기준 문서. 다이어그램, 이미지, 각주 출처가 있다 | 사용자, `/handbook init`, `/handbook update` |
 | 목차 | 문서마다 한 줄. 에이전트가 문서를 고를 때 이 파일만 읽는다 | `toc.py`만 |
 | inbox | 새 메모 | 사용자, Claude 에이전트 |
 | 아카이브 | 원본 메모. 핸드북 각주가 이 파일을 가리킨다 | 스크립트만 |
@@ -269,7 +269,7 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 
 | 파일 | 역할 |
 |---|---|
-| `.claude/skills/handbook/` | `/handbook` 명령: init, absorb, restyle, setup, plan, lint |
+| `.claude/skills/handbook/` | `/handbook` 명령: init, update, restyle, setup, plan, lint |
 | `.claude/agents/handbook-writer.md` | 문서 한 편을 쓰거나 고친다. init에서는 원본을 코드와 대조한다 |
 | `.claude/agents/inbox-triager.md` | 메모의 주제를 나누고, 주제마다 맡을 문서를 정한다 |
 | `.claude/agents/handbook-editor.md` | 대문, 분류 목차, 용어집, `_toc.md`를 만들고 링크를 정리한다 |

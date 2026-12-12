@@ -19,7 +19,7 @@
 10. 핸드북은 코드보다 늦을 수 있다. 코드와 핸드북이 다르면 코드를 믿고, 차이를 사용자에게 알린다.
 
 ### 기록하는 방법
-- 작업하면서 새로 알게 된 사실, 결정, 해결한 문제는 `docs/inbox/`에 md 메모로 남긴다. 파일 이름은 `YYYY-MM-DD-주제.md`로 하고, 맨 위에 날짜와 관련 작업을 적는다. 핸드북 반영은 사용자가 `/handbook absorb`로 한다.
+- 작업하면서 새로 알게 된 사실, 결정, 해결한 문제는 `docs/inbox/`에 md 메모로 남긴다. 파일 이름은 `YYYY-MM-DD-주제.md`로 하고, 맨 위에 날짜와 관련 작업을 적는다. 핸드북 반영은 사용자가 `/handbook update`로 한다.
 - 아카이브와 `docs/handbook/_toc.md`는 직접 고치지 않는다.
-- `docs/handbook/`은 사용자가 고쳐 달라고 할 때만 고친다. `_style.md`를 따른다. `## 역사` 절은 쓰지 않는다. 바뀐 사실의 처리는 `_style.md` 8장을 따른다. 고친 뒤에는 `python3 scripts/handbook/toc.py`와 `python3 scripts/handbook/lint.py`를 실행한다. `toc.py`는 문서가 쓰는 이미지를 `assets/<문서 이름>/`으로 옮긴다. 어느 문서도 쓰지 않는 이미지는 사용자에게 물은 뒤에만 `python3 scripts/handbook/assets.py --apply --delete-unused`로 지운다.
+- `docs/handbook/`은 사용자가 고쳐 달라고 할 때만 고친다. `_style.md`를 따른다. `## 역사` 절은 쓰지 않는다. 바뀐 사실의 처리는 `_style.md` 8장을 따른다. 고친 뒤에는 `python3 scripts/handbook/toc.py`와 `python3 scripts/handbook/lint.py`를 실행한다. `toc.py`는 문서가 쓰는 이미지를 `assets/<문서 이름>/`으로 옮긴다. 어느 문서도 쓰지 않는 이미지는 사용자에게 물은 뒤에만 `python3 scripts/handbook/assets.py --apply --delete-unused`로 지운다. 사용자가 직접 고친 문서의 마무리는 사용자가 `/handbook update`로 한다.
 - 커밋할 때 문서 변경(`docs/handbook/`, `docs/inbox/`, 아카이브)과 코드 변경을 한 커밋에 섞지 않는다. 문서 커밋 메시지는 `docs/handbook/_config.json`의 `commit_prefix`(기본 `docs(handbook)`)로 시작한다. 값이 빈 문자열이면 접두어를 붙이지 않는다.

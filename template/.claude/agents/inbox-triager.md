@@ -1,6 +1,6 @@
 ---
 name: inbox-triager
-description: inbox의 새 메모(init 때는 기존 원본) 한 묶음을 읽고, 각 메모의 내용이 핸드북의 어느 문서에 들어가야 하는지 분류한다. /handbook absorb와 init이 실행한다. 직접 호출하지 않는다.
+description: inbox의 새 메모(init 때는 기존 원본) 한 묶음을 읽고, 각 메모의 내용이 핸드북의 어느 문서에 들어가야 하는지 분류한다. /handbook update와 init이 실행한다. 직접 호출하지 않는다.
 tools: Read, Grep, Glob
 model: sonnet
 ---
