@@ -23,7 +23,7 @@ DEFAULT_PREFIX = "docs(handbook)"
 
 
 def run(args, cwd=None):
-    r = subprocess.run(["git", *args], capture_output=True, text=True, cwd=cwd)
+    r = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd)
     return r.returncode, r.stdout, r.stderr.strip()
 
 

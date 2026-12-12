@@ -7,6 +7,10 @@ import os
 import subprocess
 import sys
 
+# Windows는 파이프로 넘기는 출력을 cp949로 인코딩함
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
+
 CONFIG = "docs/handbook/_config.json"
 
 
@@ -39,7 +43,7 @@ def file_date(path):
     try:
         out = subprocess.run(
             ["git", "log", "-1", "--format=%cs", "--", path],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
         ).stdout.strip()
         if out:
             return out

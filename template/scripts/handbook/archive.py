@@ -190,9 +190,9 @@ def cmd_move(cfg, absorbed_path, dry):
         print(f"이미 없는 파일 {len(skipped)}개 건너뜀")
     if not dry:
         separate = subprocess.run(["git", "-C", archive, "rev-parse", "--show-toplevel"],
-                                  capture_output=True, text=True).stdout.strip()
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
         here = subprocess.run(["git", "rev-parse", "--show-toplevel"],
-                              capture_output=True, text=True).stdout.strip()
+                              capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
         if separate and separate != here:
             print(f"아카이브는 별도 저장소입니다: {separate} 에서도 커밋하세요.")
 

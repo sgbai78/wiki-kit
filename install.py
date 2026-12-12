@@ -14,6 +14,10 @@ import re
 import shutil
 import sys
 
+# Windows는 파이프로 넘기는 출력을 cp949로 인코딩함
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
+
 KIT = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(KIT, "template")
 CHANGELOG = os.path.join(KIT, "CHANGELOG.md")
