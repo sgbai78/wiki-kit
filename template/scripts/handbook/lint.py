@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from assets import build_plan  # noqa: E402
@@ -22,8 +23,9 @@ LINK = re.compile(r"!?\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.S | re.M)
 FOOTNOTE_REF = re.compile(r"\[\^([\w-]+)\](?!:)")
 FOOTNOTE_DEF = re.compile(r"^\[\^([\w-]+)\]: (.*)$", re.M)
+HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t#]*$", re.M)
 # _style.md 1.7: 절차와 상황 안내 절은 한 문서에만 둔다.
-OWNED_HEADING = re.compile(r"^#{2,4} (.+(방법|때))\s*$")
+OWNED_HEADING = re.compile(r"^#{2,4} (.+(방법|문제))\s*$")
 
 
 def frontmatter(text):
@@ -105,9 +107,30 @@ def links_in(body):
     body = re.sub(r"`[^`\n]*`", "", body)
     for m in LINK.finditer(body):
         target = m.group(2)
-        if re.match(r"^[a-z]+:", target) or target.startswith("#"):
+        if re.match(r"^[a-z]+:", target):
             continue
-        yield m.group(0).startswith("!"), target.split("#")[0]
+        path, _, fragment = target.partition("#")
+        yield m.group(0).startswith("!"), path, urllib.parse.unquote(fragment)
+
+
+def slug(heading):
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", heading)
+    text = re.sub(r"<[^>]+>", "", text).strip().lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def anchors(path, cache={}):
+    """GitHub 앵커 규칙과 같게 중복 제목에 -1, -2를 붙인다."""
+    if path not in cache:
+        with open(path, encoding="utf-8") as fh:
+            body = FENCE.sub("", frontmatter(fh.read())[1])
+        seen, out = collections.Counter(), set()
+        for heading in HEADING.findall(body):
+            s = slug(heading)
+            out.add(f"{s}-{seen[s]}" if seen[s] else s)
+            seen[s] += 1
+        cache[path] = out
+    return cache[path]
 
 
 def footnote_problems(text):
@@ -197,14 +220,15 @@ def lint_handbook(cfg):
         with open(f, encoding="utf-8") as fh:
             text = fh.read()
         fm, body = frontmatter(text)
-        for is_img, target in links_in(body):
-            if not target:
-                continue
-            path = os.path.normpath(os.path.join(os.path.dirname(f), target)).replace(os.sep, "/")
+        for is_img, target, fragment in links_in(body):
+            path = os.path.normpath(os.path.join(os.path.dirname(f), target)).replace(os.sep, "/") if target else f
             if not os.path.exists(path) and path not in planned:
                 rep.err(f, f"{'이미지' if is_img else '링크'} 대상 없음 → {target}")
-            elif not is_img:
+                continue
+            if target and not is_img:
                 inbound[path] += 1
+            if fragment and path.endswith(".md") and os.path.exists(path) and fragment.lower() not in anchors(path):
+                rep.warn(f, f"링크한 절 없음 → {target}#{fragment}")
         for problem in footnote_problems(body):
             rep.err(f, f"각주 {problem}")
         diagrams += body.count("```mermaid")

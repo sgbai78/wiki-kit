@@ -92,7 +92,7 @@ argument-hint: update | init | setup | restyle [규칙 번호] | plan | lint
 2. `docs/handbook/_style.md`에서 규칙마다 그 절을 읽는다. 절의 **점검** 줄에 따옴표로 묶인 문구가 있으면, 문구마다 `docs/handbook/`을 검색해서 대상 문서와 걸린 줄 번호를 모은다. `_`로 시작하는 파일은 뺀다. 따옴표로 묶인 문구가 없는 규칙은 모든 문서가 대상이다.
 3. 대상 문서와 문서별로 걸린 규칙과 줄 수를 표로 보여준다. 문서마다 writer를 하나씩 실행한다고 알리고, 진행할지 묻는다 (AskUserQuestion: 진행 / 그만두기).
 4. **작성**: 대상 문서마다 `handbook-writer`를 **restyle 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(restyle), 대상 경로, 규칙 번호 목록, 규칙별로 2단계에서 걸린 줄 번호. 한 문서에 여러 규칙이 걸렸으면 writer 하나에 모두 준다.
-5. `python3 scripts/handbook/toc.py`와 `python3 scripts/handbook/lint.py`를 실행한다.
+5. writer가 소제목을 고쳤으면 다른 문서에서 옛 소제목을 가리키는 링크(`<문서>.md#옛-소제목`)를 찾아 새 소제목으로 고친다. 그다음 `python3 scripts/handbook/toc.py`와 `python3 scripts/handbook/lint.py`를 실행한다.
 6. **검토 요청**: writer들의 `changes`를 문서별 표(고치기 전, 고친 뒤, 이유)로 보여준다. lint 결과와 `git diff --stat docs/handbook`도 보여준다. AskUserQuestion으로 묻는다: 승인 / 되돌리기. 되돌리기는 이번에 writer가 고친 파일만 `git restore`한다.
 7. **승인되면**: 적용한 규칙을 `_restyle.json`의 `pending`에서 지운다. `pending`이 비면 파일을 지운다. 이어서 **커밋 단계**를 실행한다. 메시지 예: `작성 규칙 1.8, 1.6 적용 — 문서 6개`.
 8. **보고**: 고친 문서 수, 고치거나 지운 문장 수, 커밋 결과를 보고한다.

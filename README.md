@@ -274,7 +274,7 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 | `.claude/agents/inbox-triager.md` | 메모의 주제를 나누고, 주제마다 맡을 문서를 정한다 |
 | `.claude/agents/handbook-editor.md` | 대문, 분류 목차, 용어집, `_toc.md`를 만들고 링크를 정리한다 |
 | `scripts/handbook/toc.py` | 문서 frontmatter로 `_toc.md`를 만들고, 이미지를 정리한다. `--check`는 최신 여부만 검사한다 |
-| `scripts/handbook/lint.py` | 깨진 링크, YAML로 읽히지 않는 frontmatter, 빠진 출처, 정의가 없거나 쓰이지 않는 각주, 고아 문서, 오래된 목차, 두 문서에 있는 같은 절차, 자리가 틀리거나 쓰이지 않는 이미지를 찾는다 |
+| `scripts/handbook/lint.py` | 깨진 링크, YAML로 읽히지 않는 frontmatter, 빠진 출처, 정의가 없거나 쓰이지 않는 각주, 고아 문서, 오래된 목차, 없는 절을 가리키는 링크, 두 문서에 있는 같은 절차, 자리가 틀리거나 쓰이지 않는 이미지를 찾는다 |
 | `scripts/handbook/assets.py` | 문서가 쓰는 이미지를 `assets/<문서 이름>/`으로 옮긴다. `--apply --delete-unused`는 쓰지 않는 이미지를 지운다 |
 | `scripts/handbook/footnotes.py` | 각주 번호를 본문 순서대로 다시 매긴다. 번호만 바꾼 커밋으로 따로 남긴다 |
 | `scripts/handbook/archive.py` | 원본 메모를 아카이브로 옮긴다. 이미지도 복사한다 |
