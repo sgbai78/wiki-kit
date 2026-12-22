@@ -66,15 +66,13 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
    ```bash
    git clone https://github.com/sgbai78/wiki-kit.git ~/tools/wiki-kit
    ```
-2. 터미널에서 프로젝트에 키트를 설치한다.
+2. 터미널에서 프로젝트에 키트를 설치한다. `--commit`은 설치한 키트 파일만 커밋한다. 작업 중인 다른 변경은 커밋하지 않는다.
    ```bash
-   ~/tools/wiki-kit/install.sh ~/work/my-project
+   ~/tools/wiki-kit/install.sh ~/work/my-project --commit
    ```
-3. 설치한 파일을 따로 커밋한다. 키트 파일이 나중의 문서 커밋에 섞이지 않게 하기 위해서다.
+3. 프로젝트 폴더로 이동한다.
    ```bash
    cd ~/work/my-project
-   git add .claude scripts/handbook docs CLAUDE.md
-   git commit -m "chore: 핸드북 키트 설치"
    ```
 4. 프로젝트 폴더에서 Claude Code를 새로 연다. 데스크톱 앱이면 프로젝트 폴더를 연다.
    ```bash
@@ -204,29 +202,39 @@ git config alias.lc 'log --oneline --invert-grep --grep=^docs(handbook)'
 
 ### 4.4 키트 새 버전 받기
 
-키트를 갱신하려면 설치 명령을 다시 실행한다. `/handbook update`는 키트를 설치하지 않는다. 설치 명령은 키트 저장소의 경로를 사용자 홈의 `.wiki-kit.json`에 적어 둔다. 그 저장소에 설치된 버전보다 새 버전이 있으면 `lint.py`와 `/handbook update`가 설치 명령을 알려 준다. 프로젝트에서 고치지 않은 키트 파일은 새 버전으로 바뀐다. 프로젝트에서 고친 파일은 그대로 남고, 새 버전이 옆에 `<파일>.kit-new`로 생긴다.
+키트를 갱신하려면 설치 명령을 다시 실행한다. `--all --commit`을 붙이면 이 PC에서 키트를 설치한 모든 프로젝트를 한 번에 갱신하고 커밋한다. `/handbook update`는 키트를 설치하지 않는다. 설치된 버전보다 새 버전이 키트 저장소에 있으면 `lint.py`와 `/handbook update`가 알려 준다.
 
 1. 키트를 최신으로 받는다.
    ```bash
    cd ~/tools/wiki-kit && git pull
    ```
-2. 프로젝트에 설치 명령을 다시 실행한다.
+2. 모든 프로젝트를 갱신한다.
    ```bash
-   ~/tools/wiki-kit/install.sh ~/work/my-project
+   ~/tools/wiki-kit/install.sh --all --commit
    ```
-   **확인:** 바뀐 파일 목록과, 설치된 버전 이후의 키트 변경 내역(`CHANGELOG.md`)이 출력된다.
-3. `.kit-new` 파일이 있으면 원래 파일과 비교한다. 필요한 부분을 원래 파일로 옮기고 `.kit-new` 파일을 지운다.
-4. 출력 끝에 "이미 쓴 문서에 적용할 작성 규칙"이 있으면 채팅창에서 아래 명령을 실행한다. 설치 명령이 그 규칙을 `docs/handbook/_restyle.json`에 적어 두었으므로 규칙 번호는 쓰지 않는다. 특정 규칙만 다시 적용하려면 `/handbook restyle 1.8`처럼 번호를 붙인다.
+   **확인:** 키트 변경 내역(`CHANGELOG.md`)이 나온 뒤, 프로젝트마다 바뀐 파일 목록과 `커밋: <해시>` 줄이 나온다.
+3. `.kit-new` 파일이 있으면 원래 파일과 비교한다. 필요한 부분을 원래 파일로 옮기고 `.kit-new` 파일을 지운다. 고친 파일을 커밋한다.
+4. 출력에 "이미 쓴 문서에 적용할 작성 규칙"이 있으면 그 프로젝트의 채팅창에서 아래 명령을 실행한다. 설치 명령이 그 규칙을 `docs/handbook/_restyle.json`에 적어 두었으므로 규칙 번호는 쓰지 않는다. 특정 규칙만 다시 적용하려면 `/handbook restyle 1.8`처럼 번호를 붙인다.
    ```
    /handbook restyle
    ```
-5. 키트 파일을 문서 변경과 따로 커밋한다.
-   ```bash
-   git add .claude scripts/handbook docs/handbook/_config.json docs/handbook/_style.md docs/handbook/_templates CLAUDE.md
-   git add docs/handbook/가이드/핸드북을-관리하는-방법.md  # 이 문서를 지우지 않았을 때만
-   git add docs/handbook/_restyle.json  # 파일이 생겼을 때만
-   git commit -m "chore: 핸드북 키트 갱신"
-   ```
+5. 프로젝트마다 원격 저장소에 push한다. 설치 명령은 push하지 않는다.
+
+**설치 명령의 옵션**
+
+| 옵션 | 동작 |
+|---|---|
+| `<프로젝트 경로>` | 그 프로젝트에 설치하거나 갱신한다. 경로를 여러 개 줄 수 있다 |
+| `--all` | 이 PC에서 설치한 적이 있는 모든 프로젝트를 갱신한다. 설치 명령이 프로젝트 경로를 사용자 홈의 `.wiki-kit.json`에 적어 둔다. 이 기능이 생기기 전에 설치한 프로젝트는 경로를 주고 한 번 실행해야 목록에 들어간다 |
+| `--commit` | 설치 명령이 바꾼 키트 파일만 프로젝트마다 커밋한다. `.gitignore`에 있는 파일은 커밋하지 않는다. 커밋하기 전에 직접 확인하려면 이 옵션 없이 먼저 실행한다. 확인한 뒤 같은 명령에 `--commit`을 붙여 다시 실행한다 |
+
+`--commit`이 커밋하지 못하는 경우는 아래와 같다. 나머지 프로젝트는 계속 갱신한다.
+
+| 출력 | 원인 | 해결 |
+|---|---|---|
+| `커밋하지 않은 변경이 있어서 설치하지 않음` | 직접 고친 키트 파일이나 `CLAUDE.md`를 아직 커밋하지 않았다 | 목록의 파일을 커밋하고 같은 명령을 다시 실행한다 |
+| `커밋 실패` | 프로젝트의 git 훅이 커밋을 거부했거나, 병합이 끝나지 않았다. 설치는 되어 있다 | 원인을 해결하고 같은 명령을 다시 실행한다 |
+| `키트가 없어서 건너뜀` | 프로젝트 폴더를 옮기거나 지웠다 | 옮겼으면 새 경로로 한 번 설치한다 |
 
 설치 명령은 `scripts/handbook/kit-manifest.json`에 지난번에 적용한 키트 파일의 해시를 기록한다. 다시 실행하면 파일마다 아래처럼 처리한다.
 

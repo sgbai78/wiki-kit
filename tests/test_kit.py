@@ -2,9 +2,11 @@
 
   python3 -m unittest discover tests
 """
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -330,15 +332,104 @@ class Footnotes(KitTest):
 
 
 class Installer(KitTest):
-    def test_documented_git_add_covers_updated_kit_files(self):
-        with open(os.path.join(KIT, "README.md"), encoding="utf-8") as f:
-            section = f.read().split("### 4.4")[1].split("\n## ")[0]
-        listed = [p for line in re.findall(r"^\s*git add ([^#\n]*)", section, re.M) for p in line.split()]
-        files = [f for f in json.loads(self.read("scripts/handbook/kit-manifest.json"))["files"]
-                 if "#" not in f and not f.endswith(".gitkeep")]
-        for rel in files + [f"{HANDBOOK}/_config.json"]:
-            self.assertTrue(any(rel == p or rel.startswith(p + "/") for p in listed), rel)
+    def installer(self, *args, ok=True):
+        cmd = [sys.executable, os.path.join(KIT, "install.py"), *args]
+        return self.ok(cmd) if ok else self.run_cmd(cmd)
 
+    def make_old(self, root):
+        """이전 버전을 설치하고 커밋한 상태로 되돌린다."""
+        self.root = root
+        name = "scripts/handbook/kit-manifest.json"
+        manifest = json.loads(self.read(name))
+        for rel in ("scripts/handbook/stale.py", KIT_GUIDE):
+            self.write(rel, self.read(rel).replace("tags: [", "tags: [옛태그, ") + "# 옛 버전\n")
+            manifest["files"][rel] = hashlib.sha256(self.read(rel).encode()).hexdigest()
+        self.write(name, json.dumps({**manifest, "version": 15}))
+        self.script("toc.py")
+        self.commit_all()
+
+    def last_commit(self):
+        return set(self.git("show", "--name-only", "--format=", "HEAD").split("\n")) - {""}
+
+    def test_all_updates_and_commits_only_kit_files(self):
+        first, second = self.root, os.path.join(self.tmp, "second")
+        self.new_repo(second)
+        self.root = second
+        self.install()
+        for root in (first, second):
+            self.make_old(root)
+            self.write("app.py", "작업 중")
+            self.doc(DEPLOY, "작업 중인 문서")
+            self.git("add", "--", "app.py")
+        out = self.installer("--all", "--commit")
+        self.assertEqual(out.count("== 키트 변경 내역 (v15 이후) =="), 1)
+        for root in (first, second):
+            self.root = root
+            self.assertEqual(self.last_commit(), {
+                "scripts/handbook/stale.py", "scripts/handbook/kit-manifest.json", KIT_GUIDE,
+                f"{HANDBOOK}/_toc.md", f"{HANDBOOK}/_restyle.json"})
+            self.assertIn("chore(handbook): 핸드북 키트 갱신 (v", self.git("log", "-1", "--format=%s"))
+            self.assertEqual(self.git("status", "--porcelain").splitlines(), ["A  app.py", f" M {DEPLOY}"])
+            self.script("toc.py", "--check")
+        self.assertIn("커밋할 키트 변경 없음", self.installer("--all", "--commit"))
+
+    def test_uncommitted_kit_file_stops_only_that_project(self):
+        self.make_old(self.root)
+        for rel, text in ((f"{HANDBOOK}/_style.md", "내 규칙"), ("CLAUDE.md", "내 안내"), (f"{HANDBOOK}/_config.json", "")):
+            with self.subTest(rel):
+                before = self.read(rel)
+                self.write(rel, text + "\n" + before)
+                r = self.installer(self.root, "--commit", ok=False)
+                self.assertEqual(r.returncode, 1)
+                self.assertIn(f"  - {rel}\n", r.stdout)
+                self.assertIn("# 옛 버전", self.read("scripts/handbook/stale.py"))
+                self.write(rel, before)
+        self.installer(self.root, "--commit")
+
+    def test_commit_after_plain_install_or_rejected_commit(self):
+        self.make_old(self.root)
+        self.write("CLAUDE.md", "# 내 프로젝트\n\n" + self.read("CLAUDE.md").replace("## 프로젝트 문서", "## 지운 절"))
+        self.commit_all()
+        hook = self.path(".git/hooks/commit-msg")
+        self.write(".git/hooks/commit-msg", "#!/bin/sh\necho 키 없음 >&2\nexit 1\n")
+        os.chmod(hook, 0o755)
+        head = self.git("rev-parse", "HEAD")
+        r = self.installer(self.root, "--commit", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("커밋 실패: 키 없음", r.stdout)
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
+        self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
+        self.installer(self.root)
+        os.remove(hook)
+        self.installer(self.root, "--commit")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertIn("CLAUDE.md", self.last_commit())
+
+    def test_first_install_commit(self):
+        self.root = os.path.join(self.tmp, "new")
+        self.new_repo(self.root)
+        self.write("CLAUDE.md", "작업 중인 안내\n")
+        self.git("add", "--", "CLAUDE.md")
+        self.git("commit", "-qm", "기준")
+        self.write("docs/memo.md", "메모")
+        self.installer(self.root, "--commit")
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? docs/memo.md\n")
+        self.assertIn("핸드북 키트 설치 (v", self.git("log", "-1", "--format=%s"))
+
+    def test_project_in_subfolder_is_committed(self):
+        repo = os.path.join(self.tmp, "mono")
+        self.new_repo(repo)
+        self.root = os.path.join(repo, "한글 앱")
+        os.makedirs(self.root)
+        self.installer(self.root, "--commit")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_all_skips_removed_project(self):
+        shutil.rmtree(self.root)
+        self.root = self.tmp
+        r = self.installer("--all", ok=False)
+        self.assertIn("키트가 없어서 건너뜀", r.stdout)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "project")))
 
 
 class Alerts(KitTest):
