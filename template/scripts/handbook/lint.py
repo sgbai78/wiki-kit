@@ -30,6 +30,7 @@ OWNED_HEADING = re.compile(r"^#{2,4} (.+(방법|문제))\s*$")
 MAX_SUMMARY = 80
 MAX_TAGS = 10
 MAX_LEAD_SENTENCES = 3
+MAX_SITUATIONS = 15
 OPEN_QUESTION = re.compile(r"불일치|미확인|TODO\(사람\)|확인되지 않|확인하지 (?:못|않)|찾지 못|알 수 없|정해지지 않|검토 중")
 
 
@@ -173,11 +174,24 @@ def length_problems(text, fm, body):
     return [f"{name} {n}{unit}({limit}{unit} 이내)" for name, n, limit, unit in counts if n > limit]
 
 
+def home_section(text, title):
+    m = re.search(rf"^## {title}\s*$(.*?)(?=^## |\Z)", text, re.S | re.M)
+    return m.group(1) if m else ""
+
+
+def situation_problems(text):
+    table = [line for line in home_section(text, "상황별로 찾기").splitlines() if line.startswith("|")]
+    cells = [re.split(r"(?<!\\)\|", row)[1].strip() for row in table[2:]]
+    odd = [c for c in cells if not c.endswith(("방법", "문제", "이유"))]
+    out = [f"{len(cells)}줄({MAX_SITUATIONS}줄 이내)"] if len(cells) > MAX_SITUATIONS else []
+    return out + ([f"'방법', '문제', '이유'로 끝나지 않는 줄 {len(odd)}개"] if odd else [])
+
+
 def settled_questions(root, text):
     """대문의 '아직 확인되지 않은 것'이 가리키지만, 확인되지 않은 내용이 더는 없는 문서."""
-    m = re.search(r"^## 아직 확인되지 않은 것\s*$(.*?)(?=^## |\Z)", text, re.S | re.M)
+    section = home_section(text, "아직 확인되지 않은 것")
     out = []
-    for target in dict.fromkeys(path for _, path, _ in links_in(m.group(1)) if path.endswith(".md")) if m else []:
+    for target in dict.fromkeys(path for _, path, _ in links_in(section) if path.endswith(".md")):
         path = os.path.normpath(os.path.join(root, target)).replace(os.sep, "/")
         if os.path.exists(path):
             with open(path, encoding="utf-8") as fh:
@@ -266,6 +280,8 @@ def lint_handbook(cfg):
         if f == home:
             for target in settled_questions(root, text):
                 rep.warn(f, f"'아직 확인되지 않은 것'이 가리키는 문서에 확인되지 않은 내용이 없음 → {target}")
+            if situation_problems(text):
+                rep.warn(f, f"'상황별로 찾기' 표: {', '.join(situation_problems(text))} (_style.md 3.3)")
             if "/handbook absorb" in text:
                 rep.warn(f, "옛 명령 /handbook absorb → /handbook update 로 고칠 것")
             continue

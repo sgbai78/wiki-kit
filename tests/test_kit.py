@@ -443,6 +443,27 @@ class LintLimits(KitTest):
         self.assertIn("확인되지 않은 내용이 없음 → 가이드/배포하는-방법.md", out)
         self.assertIn("옛 명령 /handbook absorb", out)
 
+    def test_home_situation_table(self):
+        home = f"{HANDBOOK}/README.md"
+        base = self.read(home)
+
+        def lint_table(cells):
+            rows = "".join(f"| {c} | [배포](가이드/배포하는-방법.md) |\n" for c in cells)
+            self.write(home, f"{base}\n## 상황별로 찾기\n\n| 상황 | 볼 문서 |\n|---|---|\n{rows}\n## 분류\n\n| 가 | 나 |\n|---|---|\n| 표 | 밖 |\n")
+            return self.lint()
+
+        good = [r"`a \| b`로 배포하는 방법", "배포가 멈추는 문제", "직접 배포하는 이유"] * 5
+        self.assertNotIn("상황별로 찾기", lint_table(good))
+        self.assertIn("'상황별로 찾기' 표: 16줄(15줄 이내) (_style.md 3.3)", lint_table(good + good[:1]))
+        self.assertIn("'이유'로 끝나지 않는 줄 2개 (_style.md 3.3)", lint_table(["배포할 때", "배포가 멈추면", "배포하는 방법"]))
+
+    def test_home_template_follows_the_situation_rule(self):
+        template = self.read(f"{HANDBOOK}/_templates/대문.md")
+        rows = re.findall(r"(?m)^\| \{(.+?)\} \|", template)
+        self.assertEqual(len(rows), 3)
+        for row in rows:
+            self.assertRegex(row, "(방법|문제|이유)$")
+
 
 class RestyleRules(KitTest):
     def test_changelog_rules_exist_in_style(self):
