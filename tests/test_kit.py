@@ -340,5 +340,119 @@ class Installer(KitTest):
             self.assertTrue(any(rel == p or rel.startswith(p + "/") for p in listed), rel)
 
 
+
+class Alerts(KitTest):
+    def test_title_moves_below_the_mark(self):
+        self.doc(DEPLOY, "> [!WARNING] 문서 간 불일치\n> 값이 다르다.\n\n> [!CAUTION] 먼저 백업하십시오. 되돌릴 수 없습니다.\n\n"
+                         "> [!NOTE]\n> 그대로\n\n```\n> [!TIP] 코드 예시\n```")
+        self.assertIn("알림 상자 2개", self.script("lint.py", ok=False).stdout)
+        self.script("alerts.py")
+        text = self.read(DEPLOY)
+        self.assertIn("> [!WARNING]\n> **문서 간 불일치**\n>\n> 값이 다르다.\n", text)
+        self.assertIn("> [!CAUTION]\n> 먼저 백업하십시오. 되돌릴 수 없습니다.\n\n", text)
+        self.assertIn("> [!NOTE]\n> 그대로\n", text)
+        self.assertIn("> [!TIP] 코드 예시", text)
+        self.assertNotIn("알림 상자", self.script("lint.py", ok=False).stdout)
+        self.assertEqual(self.script("alerts.py"), "")
+
+    def test_kit_files_do_not_use_inline_titles(self):
+        for folder, _, names in os.walk(os.path.join(KIT, "template")):
+            for name in names:
+                if name.endswith(".md"):
+                    with open(os.path.join(folder, name), encoding="utf-8") as f:
+                        self.assertNotRegex(f.read(), r"(?m)^\s*> \[!\w+\][ \t]*\S", name)
+
+
+class StaleEvidence(KitTest):
+    def commit_code(self, repo, rel, text, date):
+        path = os.path.join(repo, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        self.env.update(GIT_AUTHOR_DATE=f"{date}T12:00:00", GIT_COMMITTER_DATE=f"{date}T12:00:00")
+        self.git("add", "--", rel, cwd=repo)
+        self.git("commit", "-qm", "코드", "--", rel, cwd=repo)
+
+    def setUp(self):
+        super().setUp()
+        self.server = os.path.join(self.tmp, "server")
+        self.new_repo(self.server)
+
+    def test_changed_and_missing_evidence(self):
+        self.commit_code(self.root, "lib/old.py", "1", "2026-12-01")
+        self.commit_code(self.root, "lib/new.py", "1", "2026-12-20")
+        self.commit_code(self.server, "routes/한글.go", "1", "2026-12-20")
+        self.doc(DEPLOY, "가[^1] 나[^2] 다[^3] 라[^4] 마[^5]", notes=(
+            "[^1]: 2026-12-10 코드 확인 project/lib/old.py (`a/b.py`), project/lib/new.py '절'\n"
+            "[^2]: 원본 2026-12/a.md (2026-12-01). 2026-12-10 사용자 결정과 코드 확인 server/routes/한글.go의 `run`\n"
+            "[^3]: 2026-12-10 코드 확인 server/routes/\n"
+            "[^4]: 2026-12-10 코드 확인 server/gone.go, unknown/x.go\n"
+            "[^5]: 2026-12-20 코드 확인 lib/new.py\n"))
+        out = self.script("stale.py", DEPLOY)
+        self.assertEqual(re.findall(r"- (.*)", out), [
+            "[^1] 2026-12-10 확인, 2026-12-20 변경: project/lib/new.py",
+            "[^2] 2026-12-10 확인, 2026-12-20 변경: server/routes/한글.go",
+            "[^3] 2026-12-10 확인, 2026-12-20 변경: server/routes/",
+            "[^4] 2026-12-10 확인, 파일 없음: server/gone.go"])
+        self.assertIn("바뀐 근거 4개 (없어진 파일 1개)", self.script("stale.py"))
+        self.assertIn("근거 파일이 바뀐 문서 1개", self.script("lint.py", ok=False).stdout)
+
+    def test_project_in_subfolder_of_repository(self):
+        repo = os.path.join(self.tmp, "mono")
+        self.new_repo(repo)
+        self.root = os.path.join(repo, "app")
+        os.makedirs(self.root)
+        self.install()
+        self.commit_code(repo, "app/lib/a.py", "1", "2026-12-20")
+        self.commit_code(repo, "web/b.js", "1", "2026-12-20")
+        self.doc(DEPLOY, "가[^1]", notes="[^1]: 2026-12-10 코드 확인 app/lib/a.py, web/b.js\n")
+        self.assertIn("바뀐 근거 2개", self.script("stale.py"))
+
+    def test_no_code_evidence(self):
+        self.assertIn("바뀐 근거 없음", self.script("stale.py"))
+
+
+class LintLimits(KitTest):
+    def lint(self):
+        self.script("toc.py")
+        return self.script("lint.py")
+
+    def test_fresh_kit_has_no_warning(self):
+        self.assertIn("문제 없음", self.lint())
+
+    def test_long_summary_tags_and_lead(self):
+        self.doc(DEPLOY, "하나다.[^1] 둘이다. `a. b`는 셋이다.\n\n넷이다.", tags=f"tags: [{', '.join('abcdefghij')}]",
+                 notes="\n[^1]: 근거\n")
+        self.assertNotIn("분량 초과", self.lint())
+        self.doc(DEPLOY, "하나다.[^1] 둘이다. 셋이다. 넷이다.", tags=f"tags: [{', '.join('abcdefghijk')}]", notes="\n[^1]: 근거\n")
+        self.write(DEPLOY, self.read(DEPLOY).replace("summary: 요약", "summary: " + "가" * 81))
+        self.assertIn("분량 초과: summary 81자(80자 이내), tags 11개(10개 이내), 첫 문단 4문장(3문장 이내)", self.lint())
+
+    def test_lead_that_is_an_alert_is_not_counted(self):
+        self.doc(DEPLOY, "> [!TIP]\n> **요약**\n>\n> 하나다. 둘이다. 셋이다. 넷이다.")
+        self.assertNotIn("분량 초과", self.lint())
+
+    def test_home_lists_a_settled_question(self):
+        home = f"{HANDBOOK}/README.md"
+        base = self.read(home)
+        self.write(home, base + "\n## 아직 확인되지 않은 것\n\n> - 배포 여부: [배포](가이드/배포하는-방법.md)\n\n## 최근 변경\n\n`/handbook absorb`\n")
+        self.doc(DEPLOY, "운영 서버 배포 여부는 확인되지 않았다.")
+        self.assertNotIn("확인되지 않은 내용이 없음", self.lint())
+        self.doc(DEPLOY, "운영 서버에 배포했다.")
+        out = self.lint()
+        self.assertIn("확인되지 않은 내용이 없음 → 가이드/배포하는-방법.md", out)
+        self.assertIn("옛 명령 /handbook absorb", out)
+
+
+class RestyleRules(KitTest):
+    def test_changelog_rules_exist_in_style(self):
+        style = self.read(f"{HANDBOOK}/_style.md")
+        with open(os.path.join(KIT, "CHANGELOG.md"), encoding="utf-8") as f:
+            rules = set(re.findall(r"/handbook restyle ([\d.]+)", f.read()))
+        self.assertTrue(rules)
+        for rule in rules:
+            self.assertRegex(style, rf"(?m)^### {re.escape(rule)} ")
+
+
 if __name__ == "__main__":
     unittest.main()

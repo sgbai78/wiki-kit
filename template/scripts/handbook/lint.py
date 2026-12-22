@@ -14,9 +14,11 @@ import sys
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alerts import inline_alerts  # noqa: E402
 from assets import build_plan  # noqa: E402
 from config import list_files, load_config, md_files  # noqa: E402
-from toc import is_current, toc_path  # noqa: E402
+from stale import find_stale  # noqa: E402
+from toc import is_current, list_field, toc_path, unquote  # noqa: E402
 
 LINK = re.compile(r"!?\[([^\]]*)\]\((<[^>\n]+>|[^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.S | re.M)
@@ -25,6 +27,10 @@ FOOTNOTE_DEF = re.compile(r"^\[\^([\w-]+)\]: (.*)$", re.M)
 HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t#]*$", re.M)
 # _style.md 1.7: 절차와 상황 안내 절은 한 문서에만 둔다.
 OWNED_HEADING = re.compile(r"^#{2,4} (.+(방법|문제))\s*$")
+MAX_SUMMARY = 80
+MAX_TAGS = 10
+MAX_LEAD_SENTENCES = 3
+OPEN_QUESTION = re.compile(r"불일치|미확인|TODO\(사람\)|확인되지 않|확인하지 (?:못|않)|찾지 못|알 수 없|정해지지 않|검토 중")
 
 
 def frontmatter(text):
@@ -147,6 +153,39 @@ def sections(body):
     return list(zip(parts[1::2], parts[2::2]))
 
 
+def lead_sentences(body):
+    """제목 아래 첫 문단의 문장 수. 첫 문단이 표, 알림 상자, 목록이면 0."""
+    after = re.split(r"^# .*$", re.sub(r"<!--.*?-->", "", body, flags=re.S), maxsplit=1, flags=re.M)[-1]
+    lead = after.strip().split("\n\n")[0]
+    if re.match(r"[|>#`~]|!\[|[-*+] |\d+\. ", lead):
+        return 0
+    lead = FOOTNOTE_REF.sub("", re.sub(r"`[^`\n]*`", "x", lead))
+    return len([s for s in re.split(r"(?<=[.!?])\s+", lead) if s.strip()])
+
+
+def length_problems(text, fm, body):
+    tags = [t for t in list_field(text[3:text.find("\n---", 3)], "tags").split(",") if t.strip()]
+    counts = (
+        ("summary", len(unquote(fm.get("summary", ""))), MAX_SUMMARY, "자"),
+        ("tags", len(tags), MAX_TAGS, "개"),
+        ("첫 문단", lead_sentences(body), MAX_LEAD_SENTENCES, "문장"),
+    )
+    return [f"{name} {n}{unit}({limit}{unit} 이내)" for name, n, limit, unit in counts if n > limit]
+
+
+def settled_questions(root, text):
+    """대문의 '아직 확인되지 않은 것'이 가리키지만, 확인되지 않은 내용이 더는 없는 문서."""
+    m = re.search(r"^## 아직 확인되지 않은 것\s*$(.*?)(?=^## |\Z)", text, re.S | re.M)
+    out = []
+    for target in dict.fromkeys(path for _, path, _ in links_in(m.group(1)) if path.endswith(".md")) if m else []:
+        path = os.path.normpath(os.path.join(root, target)).replace(os.sep, "/")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                if not OPEN_QUESTION.search(fh.read().split("\n## 출처")[0]):
+                    out.append(target)
+    return out
+
+
 def planned_archive_paths(cfg):
     """승인 전에는 아카이브 파일이 아직 없다. 계획된 경로로 가는 링크는 깨진 것으로 보지 않는다."""
     plan = os.path.join(cfg["handbook"], "_archive-plan.json")
@@ -205,6 +244,7 @@ def lint_handbook(cfg):
     inbound = collections.Counter()
     owners = collections.defaultdict(list)
     diagrams = 0
+    alerts = {}
     for f in files:
         with open(f, encoding="utf-8") as fh:
             text = fh.read()
@@ -221,7 +261,13 @@ def lint_handbook(cfg):
         for problem in footnote_problems(body):
             rep.err(f, f"각주 {problem}")
         diagrams += body.count("```mermaid")
+        if inline_alerts(text):
+            alerts[f] = len(inline_alerts(text))
         if f == home:
+            for target in settled_questions(root, text):
+                rep.warn(f, f"'아직 확인되지 않은 것'이 가리키는 문서에 확인되지 않은 내용이 없음 → {target}")
+            if "/handbook absorb" in text:
+                rep.warn(f, "옛 명령 /handbook absorb → /handbook update 로 고칠 것")
             continue
         if fm is None:
             rep.err(f, "frontmatter 없음")
@@ -231,12 +277,15 @@ def lint_handbook(cfg):
         for key in ("title", "category", "summary", "updated"):
             if not fm.get(key):
                 rep.err(f, f"frontmatter '{key}' 없음")
+        too_long = length_problems(text, fm, body)
+        if too_long:
+            rep.warn(f, f"분량 초과: {', '.join(too_long)} (_style.md 2.1, 3.1)")
         if "## 출처" not in body and fm.get("category") != "분류" and f != f"{root}/용어집.md":
             rep.warn(f, "'## 출처' 섹션 없음")
         if re.search(r"^## 역사\s*$", body, re.M):
             rep.warn(f, "'## 역사' 섹션: 이전 동작은 주의 사항으로, 이유는 결정기록으로 옮길 것 (_style.md 8장)")
         if len(text.encode()) > 40_000:
-            rep.warn(f, f"{len(text.encode()) // 1000}KB: 하위 문서로 나눌 것")
+            rep.warn(f, f"{len(text.encode()) // 1000}KB: 하위 문서로 나눌 것 (_style.md 3.2)")
         if "TODO(사람)" in body:
             rep.info.append(f"사람 작업 필요: {f}")
         for heading, section in sections(FENCE.sub("", body)):
@@ -250,6 +299,8 @@ def lint_handbook(cfg):
     for f in articles:
         if inbound[f] == 0:
             rep.warn(f, "어디에서도 링크되지 않음 (고아 문서)")
+    if alerts:
+        rep.warn(root, f"문서 {len(alerts)}개의 알림 상자 {sum(alerts.values())}개가 GitHub에서 일반 인용문으로 보임 (제목이 표시와 같은 줄에 있음) → python3 scripts/handbook/alerts.py")
     if not is_current(cfg):
         rep.err(toc_path(cfg), "목차가 최신이 아님 → python3 scripts/handbook/toc.py")
     plan = build_plan(root)
@@ -267,6 +318,9 @@ def lint_handbook(cfg):
             rep.err(", ".join(docs), f"이미지 대상 없음 → {path}")
     images = sum(ref.kind != "link" for refs in plan["refs"].values() for ref in refs)
     rep.info.append(f"다이어그램 {diagrams}개, 이미지 {images}개")
+    stale = find_stale(files)
+    if stale:
+        rep.info.append(f"코드 확인 날짜 뒤에 근거 파일이 바뀐 문서 {len(stale)}개 → python3 scripts/handbook/stale.py")
     return rep
 
 

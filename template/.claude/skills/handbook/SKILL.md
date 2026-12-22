@@ -64,35 +64,38 @@ argument-hint: update | init | setup | restyle [규칙 번호] | plan | lint
    - `git -c core.quotepath=false status --short docs/handbook`으로 커밋되지 않은 핸드북 변경을 받는다. `_archive-plan.json`은 세지 않는다. 나머지 파일들은 사람이 직접 고친 문서이고, 이번 작업의 파일로 함께 커밋한다.
    - 메모 수와 메모 파일 이름, 직접 고친 문서 수를 알린다. `count`가 0이면 2~5단계를 건너뛰고 6단계로 간다.
 2. **분류**: 계획의 메모들을 글자 수 합이 `config.batch_chars`를 넘지 않게 묶고, 묶음마다 `inbox-triager`를 시작한다.
-3. **반영 계획**: triager 결과를 대상 문서별로 모은다. 새 문서 제안 가운데 같은 주제는 하나로 합친다. 기존 문서의 한 절로 충분한 제안은 그 문서로 옮긴다. 같은 사실이 두 문서에 배정됐으면 그 사실을 주로 다루는 문서 하나에만 배정하고, 다른 문서는 링크만 하게 한다. 사용자에게 표로 보여준다: 고칠 기존 문서(반영할 주제 요약), 새 문서, 반영하지 않는 메모(이유). 1단계에서 직접 고친 문서가 반영 대상이면 표에 표시한다. 진행할지 묻는다. 진행하지 않으면 `python3 scripts/handbook/archive.py cancel`을 실행하고 6단계로 간다. 메모는 inbox에 그대로 남는다.
-4. **작성**: 대상 문서마다 `handbook-writer`를 **absorb 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(absorb), 대상 경로, 새 문서 여부, 종류, 템플릿 경로, 반영할 메모 경로와 메모별 주제 요약과 kind(add/change/conflict), 전체 문서 목록, 오늘 날짜.
+3. **반영 계획**: triager 결과를 대상 문서별로 모은다. 새 문서 제안 가운데 같은 주제는 하나로 합친다. 기존 문서의 한 절로 충분한 제안은 그 문서로 옮긴다. 같은 사실이 두 문서에 배정됐으면 그 사실을 주로 다루는 문서 하나에만 배정하고, 다른 문서는 링크만 하게 한다. 사용자에게 표로 보여준다: 고칠 기존 문서(반영할 주제 요약), 새 문서, 반영하지 않는 메모(이유). 1단계에서 직접 고친 문서가 반영 대상이면 표에 표시한다. 대상 문서가 40KB를 넘으면 `_style.md` 3.2의 기준으로 나눌 절과 새 문서를 표에 제안하고, 나누지 않는 선택지도 같이 묻는다. 진행할지 묻는다. 진행하지 않으면 `python3 scripts/handbook/archive.py cancel`을 실행하고 6단계로 간다. 메모는 inbox에 그대로 남는다.
+4. **작성**: 대상 문서마다 `handbook-writer`를 **absorb 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(absorb), 대상 경로, 새 문서 여부, 종류, 템플릿 경로, 반영할 메모 경로와 메모별 주제 요약과 kind(add/change/conflict), 전체 문서 목록, 오늘 날짜. 기존 문서면 `python3 scripts/handbook/stale.py <대상 문서>`의 출력을 **바뀐 근거**로 넣는다. 3단계에서 문서를 나누기로 했으면 **나눌 절**을 넣고, 새 문서의 writer가 끝난 뒤에 원래 문서의 writer를 시작한다. 두 writer가 끝나면 다른 문서에서 옮긴 절을 가리키는 링크를 새 문서로 고친다.
 5. **편집**: 새 문서가 있을 때만 `handbook-editor`를 시작한다. 작업 지시: 새 문서 목록, 고친 문서 목록, 최근 변경 한 줄 ("YYYY-MM-DD: 메모 N개 반영 — 주요 주제"). N은 실제로 반영한 메모 수이고, skip한 메모는 세지 않는다. 새 문서가 없으면 대문(`docs/handbook/README.md`)의 "최근 변경" 맨 위에 같은 한 줄을 직접 더한다.
 6. **마무리** (에이전트를 부르지 않는다)
-   1. `python3 scripts/handbook/toc.py`로 목차를 다시 만들고 이미지를 정리한다.
+   1. 이번에 고치거나 새로 쓴 문서(1단계에서 받은 직접 고친 문서 포함)를 인자로 주고 `python3 scripts/handbook/alerts.py <파일...>`을 실행한다. 그다음 `python3 scripts/handbook/toc.py`로 목차를 다시 만들고 이미지를 정리한다. 바뀐 문서가 없으면 `toc.py`만 실행한다.
    2. `python3 scripts/handbook/lint.py`를 실행하고, 아래 항목은 직접 고친다.
       - frontmatter ERROR: 그 값에서 문제 문자를 뺀다 (`_style.md` 3장).
       - frontmatter 항목 없음: 그 문서의 제목과 첫 문단으로 채운다. `updated`는 오늘 날짜로 쓴다.
       - 대체 텍스트가 비었거나 기본 문구인 이미지: 이미지 파일을 `Read`로 보고, 이미지가 보여주는 내용을 대체 텍스트로 쓴다 (`_style.md` 4.2). 다음 `toc.py` 실행 때 자동으로 붙은 파일 이름이 이 대체 텍스트로 바뀐다.
       - 고아 문서: 그 폴더의 분류 목차(`README.md`)에 `- [제목](경로): summary` 한 줄을 더한다. 분류 목차가 없는 폴더면 `handbook-editor`를 시작한다. 작업 지시: 새 문서 목록(고아 문서), 최근 변경 없음.
-      - 링크·이미지 대상 없음, 같은 절, `## 출처` 없음, 큰 문서: 고치지 않고 7단계에서 보여준다.
-   3. 1단계에서 직접 고친 문서 가운데 본문이 바뀐 문서는 frontmatter의 `updated`를 오늘 날짜로 바꾼다.
-   4. 2~3에서 고친 것이 있으면 `toc.py`와 `lint.py`를 한 번 더 실행한다.
-   5. 쓰지 않는 이미지 WARN이 있으면 아래 **쓰지 않는 이미지**를 실행한다.
-   6. `git -c core.quotepath=false status --short docs/handbook`에 `_archive-plan.json` 말고 바뀐 파일이 없고 `count`가 0이면 "반영할 것 없음"이라고 말하고 끝낸다.
+      - `summary`나 `tags`의 분량 초과: 이번에 고치거나 새로 쓴 문서만 `_style.md` 3.1에 맞게 줄인다. 대문과 분류 목차에 옮겨 쓴 `summary`도 같이 고친다.
+      - 대문의 옛 명령: `/handbook absorb`를 `/handbook update`로 고친다.
+      - 링크·이미지 대상 없음, 같은 절, `## 출처` 없음, 큰 문서, 첫 문단의 분량 초과, 이번에 고치지 않은 문서의 분량 초과와 알림 상자: 고치지 않고 7단계에서 보여준다. 분량 초과는 `/handbook restyle 2.1`과 `/handbook restyle 3.1`로, 알림 상자는 `python3 scripts/handbook/alerts.py`로 고칠 수 있다고 알린다.
+   3. **대문 대조**: 대문의 `## 아직 확인되지 않은 것`의 항목마다 링크한 문서에 그 내용이 아직 확인되지 않은 것으로 남아 있는지 확인한다. 문서 전체를 읽지 않고, 항목의 낱말로 검색해서 걸린 절만 읽는다. 문서에서 이미 해결되었으면 항목을 지운다. 문서만 보고 판단할 수 없으면 남기고 7단계에서 보여준다. writer들의 `resolved`와 lint의 `'아직 확인되지 않은 것'이 가리키는 문서` 경고를 먼저 본다. 이번에 새로 생긴 `문서 간 불일치` 알림 가운데 중요한 것은 항목으로 더한다. 항목은 5개 이내로 둔다.
+   4. 1단계에서 직접 고친 문서 가운데 본문이 바뀐 문서는 frontmatter의 `updated`를 오늘 날짜로 바꾼다.
+   5. 2~4에서 고친 것이 있으면 `toc.py`와 `lint.py`를 한 번 더 실행한다.
+   6. 쓰지 않는 이미지 WARN이 있으면 아래 **쓰지 않는 이미지**를 실행한다.
+   7. `git -c core.quotepath=false status --short docs/handbook`에 `_archive-plan.json` 말고 바뀐 파일이 없고 `count`가 0이면 "반영할 것 없음"이라고 말하고 끝낸다.
 7. **검토 요청**
    - 메모를 반영했으면: `git -c core.quotepath=false status --short docs/handbook`와 `git -c core.quotepath=false diff --stat docs/handbook`를 보여주고, 바뀐 부분을 확인하라고 안내한다 (`git diff docs/handbook`). 6단계에서 고치지 않은 lint 결과도 보여준다. AskUserQuestion으로 묻는다: 승인 / 되돌리기.
      - **되돌리기**: 이번에 writer와 editor가 고친 파일은 `git restore`, 새로 만든 파일은 삭제한다. 1단계에서 이미 바뀌어 있던 파일은 되돌리지 않고, 직접 확인하라고 알린다. `python3 scripts/handbook/archive.py cancel`을 실행한다. 메모는 inbox에 그대로 남는다.
    - 메모가 없었으면: 6단계에서 고친 것과 고치지 않은 lint 결과를 보여주고 8단계로 간다. 따로 승인을 묻지 않는다 (커밋 단계에서 묻는다).
 8. **승인되면**: 메모를 반영했으면 `docs/handbook/_absorbed.json`을 쓴다 (skip된 메모는 빈 목록). `python3 scripts/handbook/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다. 이어서 **커밋 단계**를 실행한다. 메시지는 반영한 메모와 직접 고친 내용으로 쓴다 (예: `메모 3개 반영 — 세션 TTL, 배포 절차`, `세션 TTL 문서의 만료 시간 수정`).
-9. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 마무리에서 고친 것, 아카이브 위치, 사람이 할 일, 커밋 결과를 보고한다. `lint.py` 출력의 '키트' 항목에 새 키트 버전 안내가 있으면 그 설치 명령도 알린다. 설치는 사용자가 터미널에서 한다.
+9. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 마무리에서 고친 것, 아카이브 위치, 사람이 할 일, 커밋 결과를 보고한다. lint가 근거 파일이 바뀐 문서를 알렸으면 `python3 scripts/handbook/stale.py` 출력에서 없어진 파일이 있는 문서를 먼저, 그다음 개수가 많은 문서를 골라 최대 5개를 알린다. 그 문서를 코드와 대조할지는 사용자가 정한다 (`_style.md` 8장). `lint.py` 출력의 '키트' 항목에 새 키트 버전 안내가 있으면 그 설치 명령도 알린다. 설치는 사용자가 터미널에서 한다.
 
 ## restyle [규칙 번호] (이미 쓴 문서에 작성 규칙 적용)
-키트를 갱신하면 설치 명령이 이미 쓴 문서에 다시 적용할 규칙을 `docs/handbook/_restyle.json`의 `pending`에 적는다. 이 명령은 그 규칙을 적용한다. 사실은 바꾸지 않고 문장만 고친다.
+키트를 갱신하면 설치 명령이 이미 쓴 문서에 다시 적용할 규칙을 `docs/handbook/_restyle.json`의 `pending`에 적는다. 이 명령은 그 규칙을 적용한다. 사실은 바꾸지 않고 문장과 frontmatter의 `summary`, `tags`만 고친다.
 1. 적용할 규칙을 정한다. 인자로 규칙 번호를 받았으면 (예: `1.8`) 그 규칙만 적용한다. 인자가 없으면 `_restyle.json`의 `pending`을 모두 적용한다. 파일이 없거나 `pending`이 비어 있으면 "적용할 규칙 없음"이라고 말하고 끝낸다.
-2. `docs/handbook/_style.md`에서 규칙마다 그 절을 읽는다. 절의 **점검** 줄에 따옴표로 묶인 문구가 있으면, 문구마다 `docs/handbook/`을 검색해서 대상 문서와 걸린 줄 번호를 모은다. `_`로 시작하는 파일은 뺀다. 따옴표로 묶인 문구가 없는 규칙은 모든 문서가 대상이다.
+2. `docs/handbook/_style.md`에서 규칙마다 그 절을 읽는다. 절의 **점검** 줄에 따옴표로 묶인 문구가 있으면, 문구마다 `docs/handbook/`을 검색해서 대상 문서와 걸린 줄 번호를 모은다. `_`로 시작하는 파일은 뺀다. **점검** 줄이 `lint.py`의 경고를 가리키면 따옴표로 묶인 문구를 검색하지 않고, `lint.py`를 실행해서 그 경고가 나온 문서만 대상으로 한다. 따옴표로 묶인 문구도 lint 경고도 없는 규칙은 모든 문서가 대상이다. 점검 줄이 결정기록처럼 문서 종류를 정하면 그 종류의 문서만 본다.
 3. 대상 문서와 문서별로 걸린 규칙과 줄 수를 표로 보여준다. 문서마다 writer를 하나씩 실행한다고 알리고, 진행할지 묻는다 (AskUserQuestion: 진행 / 그만두기).
-4. **작성**: 대상 문서마다 `handbook-writer`를 **restyle 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(restyle), 대상 경로, 규칙 번호 목록, 규칙별로 2단계에서 걸린 줄 번호. 한 문서에 여러 규칙이 걸렸으면 writer 하나에 모두 준다.
-5. writer가 소제목을 고쳤으면 다른 문서에서 옛 소제목을 가리키는 링크(`<문서>.md#옛-소제목`)를 찾아 새 소제목으로 고친다. 그다음 `python3 scripts/handbook/toc.py`와 `python3 scripts/handbook/lint.py`를 실행한다.
+4. **작성**: 대상 문서마다 `handbook-writer`를 **restyle 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(restyle), 대상 경로, 규칙 번호 목록, 규칙별로 2단계에서 걸린 줄 번호나 lint 경고. 한 문서에 여러 규칙이 걸렸으면 writer 하나에 모두 준다.
+5. writer가 소제목을 고쳤으면 다른 문서에서 옛 소제목을 가리키는 링크(`<문서>.md#옛-소제목`)를 찾아 새 소제목으로 고친다. writer가 `summary`를 고쳤으면 대문과 분류 목차에 옮겨 쓴 `summary`도 같이 고친다. 그다음 `python3 scripts/handbook/toc.py`와 `python3 scripts/handbook/lint.py`를 실행한다.
 6. **검토 요청**: writer들의 `changes`를 문서별 표(고치기 전, 고친 뒤, 이유)로 보여준다. lint 결과와 `git -c core.quotepath=false diff --stat docs/handbook`도 보여준다. AskUserQuestion으로 묻는다: 승인 / 되돌리기. 되돌리기는 이번에 writer가 고친 파일만 `git restore`한다.
 7. **승인되면**: 적용한 규칙을 `_restyle.json`의 `pending`에서 지운다. `pending`이 비면 파일을 지운다. 이어서 **커밋 단계**를 실행한다. 메시지 예: `작성 규칙 1.8, 1.6 적용 — 문서 6개`.
 8. **보고**: 고친 문서 수, 고치거나 지운 문장 수, 커밋 결과를 보고한다.
@@ -106,6 +109,7 @@ argument-hint: update | init | setup | restyle [규칙 번호] | plan | lint
    - **문제해결**: 다시 겪을 만한 문제를 고른다. 증상이 같으면 한 문서로 합친다.
    - **결정기록**: 지금 구조를 이해하는 데 필요한 결정을 고른다.
    - **주제마다 주인 문서를 하나만 정한다.** 절차, 설정값, 명령 목록 같은 사실은 주인 문서에만 쓰고, 다른 문서는 한 문장 요약과 링크로 가리킨다 (`_style.md` 1.7).
+   - **문서 하나는 한 독자의 한 가지 목적에 답하게 한다.** 기능의 동작, 메시지 형식, 판정 기준의 세부 내용이 모두 길면 처음부터 문서를 나눈다 (`_style.md` 3.2).
    - **어느 문서에도 들어가지 않는 주제가 없게 한다.** 사소한 것은 가까운 문서의 한 절로 넣는다.
 3. `docs/handbook/_plan.md`에 쓴다: `| 경로 | 제목 | 종류 | 근거 (원본 경로와 주제) | 한 줄 목적 |` 표. 그 아래에 `## 사람에게 필요한 것`(스크린샷, 아무도 모르는 정보 등)을 쓴다.
 4. 분류별 문서 수와 제목 목록을 보여준다.
@@ -125,4 +129,4 @@ argument-hint: update | init | setup | restyle [규칙 번호] | plan | lint
 어느 문서도 쓰지 않는 이미지 목록을 보여주고 AskUserQuestion으로 묻는다: 지우기 / 남겨 두기. 지우기로 하면 `python3 scripts/handbook/assets.py --apply --delete-unused`를 실행한다. 묻지 않고 지우지 않는다.
 
 ## lint
-`python3 scripts/handbook/lint.py`를 실행하고 결과를 요약한다. 파일은 고치지 않는다. 고칠 것이 있거나 inbox에 메모가 있으면 `/handbook update`를 권한다.
+`python3 scripts/handbook/lint.py`를 실행하고 결과를 요약한다. 근거 파일이 바뀐 문서가 있으면 `python3 scripts/handbook/stale.py`도 실행해서 문서별 개수를 보여준다. 파일은 고치지 않는다. 고칠 것이 있거나 inbox에 메모가 있으면 `/handbook update`를 권한다.
