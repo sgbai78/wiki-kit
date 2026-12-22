@@ -266,6 +266,8 @@ def lint_handbook(cfg):
     plan = build_plan(root)
     for src, dest in plan["moves"].items():
         rep.warn(src, f"이미지 위치가 _style.md 4.2 와 다름 ({dest}) → python3 scripts/handbook/toc.py")
+    for doc, path in plan["wiki"]:
+        rep.warn(doc, f"GitHub에서 보이지 않는 Obsidian 이미지 링크 ({path}) → python3 scripts/handbook/toc.py")
     for path in plan["unused"]:
         rep.warn(path, "어느 문서도 쓰지 않는 이미지 → 사용자에게 확인한 뒤 python3 scripts/handbook/assets.py --apply --delete-unused")
     for doc, path in plan["no_alt"]:
@@ -274,7 +276,7 @@ def lint_handbook(cfg):
     for path, docs in plan["missing"]:
         if not any(os.path.basename(path) in r for r in reported):
             rep.err(", ".join(docs), f"이미지 대상 없음 → {path}")
-    images = sum(len(v) for v in plan["refs"].values())
+    images = sum(ref.kind != "link" for refs in plan["refs"].values() for ref in refs)
     rep.info.append(f"다이어그램 {diagrams}개, 이미지 {images}개")
     return rep
 

@@ -240,6 +240,7 @@ frontmatter는 YAML이다. YAML이 값을 잘못 읽으면 미리보기와 다�
 - 사람이 문서에 붙여넣은 이미지는 어느 폴더에 저장되어도 된다. `toc.py`가 문서가 쓰는 이미지를 `assets/<문서 파일 이름>/`으로 옮기고 링크를 고친다.
 - `toc.py`는 `image.png`, `Screenshot ...`처럼 자동으로 붙은 파일 이름을 대체 텍스트로 바꾼다. 사람이 붙인 이름은 바꾸지 않는다.
 - 대체 텍스트가 비었거나 `alt text`, `image`처럼 에디터가 넣은 기본 문구면 `toc.py`는 이름을 바꾸지 않는다. `lint.py`가 WARN으로 알리고, `/handbook update`가 이미지를 보고 대체 텍스트를 쓴다.
+- Obsidian이 붙여넣은 `![[파일.png]]` 형식은 GitHub에서 이미지로 보이지 않는다. `toc.py`가 `![대체 텍스트](경로)` 형식으로 바꾼다.
 - 두 문서 이상이 쓰는 이미지는 옮기지 않는다. 어느 문서도 쓰지 않는 이미지는 지우기 전에 묻는다.
 
 ### 4.3 필요하지만 없는 이미지
@@ -324,9 +325,9 @@ Claude 없이 마무리하려면 터미널에서 아래를 차례로 실행한�
    ```bash
    python3 scripts/handbook/lint.py
    ```
-3. 핸드북 폴더만 커밋한다. 커밋 메시지에 바꾼 이유를 쓴다.
+3. 문서 변경만 커밋한다. 이 명령은 새 문서와 옮긴 이미지도 커밋하고, 메시지 앞에 `commit_prefix`를 붙인다. 커밋 메시지에 바꾼 이유를 쓴다.
    ```bash
-   git commit -m "docs(handbook): 세션 TTL을 60분으로 변경" -- docs/handbook
+   python3 scripts/handbook/commit.py run -m "세션 TTL을 60분으로 변경"
    ```
 
 문서 간 불일치를 해결했으면 `> [!WARNING]` 알림을 지우고 맞는 내용만 남긴다.

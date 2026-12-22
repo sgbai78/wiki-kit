@@ -2,6 +2,20 @@
 
 키트를 갱신하면 `install.py`가 프로젝트에 설치된 버전 이후의 항목을 보여준다. "기존 문서 갱신" 항목이 있으면 그 명령으로 이미 쓴 핸드북 문서에도 새 규칙을 적용한다.
 
+## v16 (2026-12-22)
+
+- `CLAUDE.md` 안내의 메모 커밋 명령에 `git add`를 더했다. 새 메모는 git이 아직 추적하지 않는 파일이어서 예전 명령은 항상 실패했다.
+- 직접 고친 문서를 Claude 없이 커밋하는 명령을 `python3 scripts/handbook/commit.py run -m "..."`으로 바꿨다. 예전 명령은 새 문서와 `toc.py`가 옮긴 이미지를 커밋에서 빠뜨렸다.
+- `archive.py plan`: 옮길 파일이 없으면 계획 파일을 만들지 않는다. 끝나지 않은 `init` 계획을 `update`가 덮어쓰지 않고 오류로 알린다. 반대 경우도 같다.
+- `commit.py`: 작업 중에만 쓰는 `_archive-plan.json`과 `_absorbed.json`을 커밋하지 않는다.
+- `commit.py run`에 파일을 골라 줄 때 별도 아카이브 저장소의 파일도 줄 수 있다. 커밋하지 않은 아카이브 파일이 있으면 목록을 출력한다. `preview`의 `archive_changes`는 프로젝트 루트 기준 경로로 나온다.
+- `assets.py`: Obsidian 형식(`![[파일.png]]`), 참조 형식(`![설명][r]`), 이미지 파일로 가는 일반 링크를 쓰는 이미지로 센다. 예전에는 쓰지 않는 이미지로 보고 지울지 물었다. `toc.py`는 Obsidian 형식을 `![대체 텍스트](경로)`로 바꾼다.
+- 키트 저장소에 회귀 테스트(`tests/test_kit.py`)를 추가했다.
+
+### 기존 문서 갱신
+
+- 메모 없이 `/handbook update`를 실행한 적이 있으면 `docs/handbook/_archive-plan.json`이 커밋되어 있을 수 있다. 진행 중인 `init`이나 `update`가 없으면 `python3 scripts/handbook/archive.py cancel`로 지우고 `/handbook update`를 실행한다.
+
 ## v15 (2026-12-15)
 
 - 핸드북의 문서 제목과 소제목을 모두 명사구로 쓴다. 의문형("~나", "~까"), 서술형("~한다"), 조건형("~할 때", "~하면")은 쓰지 않는다.

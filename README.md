@@ -158,11 +158,11 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
    - Claude가 검사를 실행하고 frontmatter 오류, 빠진 frontmatter 항목, 고아 문서를 고친다. 본문을 고친 문서는 `updated`를 오늘 날짜로 바꾼다. 깨진 링크와 같은 절 경고는 고치지 않고 보여준다.
    - 어느 문서도 쓰지 않는 이미지가 있으면 지울지 묻는다.
    - 마지막으로 문서 변경을 커밋할지 묻는다.
-3. Claude 없이 마무리하려면 터미널에서 목차 명령과 검사 명령을 실행하고, 핸드북 폴더만 커밋한다. 커밋 메시지에 바꾼 이유를 쓴다. 터미널이 아닌 곳에서 `toc.py`를 실행하면 쓰지 않는 이미지를 묻지 않고 목록만 보여준다.
+3. Claude 없이 마무리하려면 터미널에서 목차 명령, 검사 명령, 커밋 명령을 차례로 실행한다. 커밋 메시지에 바꾼 이유를 쓴다. 커밋 명령은 새 문서와 옮긴 이미지까지 문서 변경만 커밋하고, 메시지 앞에 `commit_prefix`를 붙인다. 터미널이 아닌 곳에서 `toc.py`를 실행하면 쓰지 않는 이미지를 묻지 않고 목록만 보여준다.
    ```bash
    python3 scripts/handbook/toc.py
    python3 scripts/handbook/lint.py
-   git commit -m "docs(handbook): 세션 TTL을 60분으로 변경" -- docs/handbook
+   python3 scripts/handbook/commit.py run -m "세션 TTL을 60분으로 변경"
    ```
 
 ### 4.3 코드 이력과 문서 이력 나누기
@@ -172,7 +172,7 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 - `/handbook init`, `/handbook update`가 끝나면 Claude가 커밋할지 묻는다.
 - 커밋에는 문서 폴더(`docs/handbook/`, `docs/inbox/`, 프로젝트 안의 아카이브)와, 아카이브로 옮겨져 사라진 원본 메모만 들어간다.
 - 작업 중인 코드 변경은 커밋에 들어가지 않는다. 스테이징한 코드 변경도 스테이징 상태로 남는다.
-- 같은 문서 폴더를 다른 작업이 고치고 있으면, Claude가 이번 작업의 파일만 골라 커밋한다.
+- 같은 문서 폴더를 다른 작업이 고치고 있으면, Claude가 이번 작업의 파일만 골라 커밋한다. 아카이브가 별도 저장소면 그 저장소에서도 이번 작업이 옮긴 파일만 고른다.
 - 커밋 메시지는 `docs(handbook):`로 시작한다. 예: `docs(handbook): 메모 3개 반영 — 세션 TTL, 배포 절차`
 - 커밋 메시지 머리말을 쓰지 않는 프로젝트는 `_config.json`의 `commit_prefix`를 빈 문자열(`""`)로 둔다. 이때는 아래 3번처럼 경로로 이력을 나눠 본다. 예: `git log --oneline -- docs/`
 
@@ -346,6 +346,11 @@ Claude 에이전트는 출처(문서 경로와 절 제목)를 같이 말한다. 
 | 문체 바꾸기 | `_style.md`, `_templates/` |
 | 핸드북 분류 바꾸기 | `_style.md` 3장, `handbook/SKILL.md`의 plan |
 | 에이전트가 읽는 순서 바꾸기 | 프로젝트 `CLAUDE.md`의 '찾는 순서' |
+
+키트 저장소를 고쳤으면 회귀 테스트를 실행한다. 테스트는 임시 폴더에 키트를 설치하고 스크립트를 실행한다.
+```bash
+cd ~/tools/wiki-kit && python3 -m unittest discover tests
+```
 
 ## 10. 주의 사항
 

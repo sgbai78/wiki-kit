@@ -9,6 +9,7 @@ toc.py도 _toc.md를 쓴 뒤 tidy()로 같은 정리를 함.
 표준 라이브러리만 사용.
 """
 import argparse
+import collections
 import os
 import re
 import shutil
@@ -21,6 +22,11 @@ from config import load_config  # noqa: E402
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
 FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.S | re.M)
 MD_IMAGE = re.compile(r"!\[([^\]]*)\]\((<[^>]+>|[^)\s]+)((?:\s+\"[^\"]*\")?)\)")
+MD_LINK = re.compile(r"\]\((<[^>]+>|[^)\s]+)(?:\s+\"[^\"]*\")?\)")
+REF_IMAGE = re.compile(r"!\[([^\]]*)\](?:\[([^\]]*)\])?(?![\[(])")
+REF_DEF = re.compile(r"^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*(<[^>]+>|\S+)", re.M)
+WIKI_IMAGE = re.compile(r"!\[\[([^\]|#\n]+)(?:#[^\]|\n]*)?(?:\|([^\]\n]*))?\]\]")
+WIKI_SIZE = re.compile(r"^\d+(x\d+)?$")
 HTML_IMG = re.compile(r"<img\b[^>]*>", re.I)
 HTML_ATTR = r"""\b{}\s*=\s*(["'])(.*?)\1"""
 GENERIC_NAME = re.compile(
@@ -28,6 +34,9 @@ GENERIC_NAME = re.compile(
     re.I,
 )
 PLACEHOLDER_ALT = re.compile(r"^(alt|alt[ _-]?text|image|img|이미지|그림|사진|대체[ _-]?텍스트)$", re.I)
+
+# kind가 link면 파일만 가리키는 링크라서 옮기거나 대체 텍스트를 검사하지 않음
+Ref = collections.namedtuple("Ref", "start end kind path alt")
 
 
 def is_private(path):
@@ -71,16 +80,39 @@ def meaningful_alt(alt):
     return "" if PLACEHOLDER_ALT.match(alt) or GENERIC_NAME.match(alt) else alt
 
 
-def image_refs(doc, text):
+def is_image(target):
+    return os.path.splitext(urllib.parse.unquote(target.split("#")[0]))[1].lower() in IMAGE_EXT
+
+
+def image_refs(text):
     hidden = [(m.start(), m.end()) for m in FENCE.finditer(text)]
     hidden += [(m.start(), m.end()) for m in re.finditer(r"`[^`\n]*`", text)]
 
     def visible(pos):
         return not any(a <= pos < b for a, b in hidden)
 
+    inline = set()
     for m in MD_IMAGE.finditer(text):
         if visible(m.start()):
+            inline.add(m.start(2))
             yield m.start(2), m.end(2), "md", m.group(2).strip("<>"), m.group(1)
+    for m in MD_LINK.finditer(text):
+        target = m.group(1).strip("<>")
+        if visible(m.start()) and m.start(1) not in inline and is_image(target):
+            yield m.start(1), m.end(1), "link", target, ""
+    for m in WIKI_IMAGE.finditer(text):
+        if visible(m.start()) and is_image(m.group(1).strip()):
+            alt = (m.group(2) or "").strip()
+            yield m.start(), m.end(), "wiki", m.group(1).strip(), "" if WIKI_SIZE.match(alt) else alt
+    alts = {}
+    for m in REF_IMAGE.finditer(text):
+        if visible(m.start()):
+            label = (m.group(2) or m.group(1)).strip().lower()
+            alts[label] = alts.get(label) or m.group(1)
+    for m in REF_DEF.finditer(text):
+        target, label = m.group(2).strip("<>"), m.group(1).strip().lower()
+        if visible(m.start()) and is_image(target):
+            yield m.start(2), m.end(2), "ref" if label in alts else "link", target, alts.get(label, "")
     for m in HTML_IMG.finditer(text):
         if not visible(m.start()):
             continue
@@ -94,6 +126,16 @@ def resolve(doc, target):
     if re.match(r"^[a-z]+:", target, re.I) or target.startswith(("/", "#")):
         return None
     return norm(os.path.join(os.path.dirname(doc), urllib.parse.unquote(target.split("#")[0])))
+
+
+def resolve_wiki(doc, target, root, images):
+    """Obsidian은 경로 없이 파일 이름만으로도 이미지를 찾음."""
+    beside = norm(os.path.join(os.path.dirname(doc), target))
+    for path in (beside, norm(os.path.join(root, target)), norm(target)):
+        if os.path.isfile(path):
+            return path
+    named = [p for p in images if os.path.basename(p) == os.path.basename(target)]
+    return named[0] if len(named) == 1 else beside
 
 
 def link_to(doc, path):
@@ -112,15 +154,21 @@ def free_name(directory, name, taken):
 
 def build_plan(root):
     docs = handbook_files(root, want_images=False)
-    texts, refs, users, no_alt = {}, {}, {}, []
+    images = handbook_files(root, want_images=True)
+    texts, refs, users, no_alt, wiki, linked = {}, {}, {}, [], [], set()
     for doc in docs:
         with open(doc, encoding="utf-8", newline="") as f:
             texts[doc] = f.read()
-        for start, end, kind, target, alt in image_refs(doc, texts[doc]):
-            path = resolve(doc, target)
+        for start, end, kind, target, alt in image_refs(texts[doc]):
+            path = resolve_wiki(doc, target, root, images) if kind == "wiki" else resolve(doc, target)
             if path is None:
                 continue
-            refs.setdefault(doc, []).append((start, end, path))
+            refs.setdefault(doc, []).append(Ref(start, end, kind, path, alt))
+            if kind == "link":
+                linked.add(path)
+                continue
+            if kind == "wiki" and os.path.isfile(path):
+                wiki.append((doc, path))
             entry = users.setdefault(path, {"docs": set(), "alt": ""})
             entry["docs"].add(doc)
             entry["alt"] = entry["alt"] or meaningful_alt(alt)
@@ -148,9 +196,10 @@ def build_plan(root):
         moves[path] = f"{directory}/{name}"
         taken.add(moves[path])
 
-    used = set(users)
-    unused = [p for p in handbook_files(root, want_images=True) if p not in used]
-    return {"texts": texts, "refs": refs, "moves": moves, "missing": missing, "shared": shared, "unused": unused, "no_alt": no_alt}
+    used = set(users) | linked
+    unused = [p for p in images if p not in used]
+    return {"texts": texts, "refs": refs, "moves": moves, "missing": missing, "shared": shared, "unused": unused,
+            "no_alt": no_alt, "wiki": wiki}
 
 
 def apply_moves(root, plan):
@@ -164,9 +213,11 @@ def apply_moves(root, plan):
     for doc, items in plan["refs"].items():
         text = plan["texts"][doc]
         changed = False
-        for start, end, path in sorted(items, reverse=True):
-            if path in plan["moves"]:
-                text = text[:start] + link_to(doc, plan["moves"][path]) + text[end:]
+        for ref in sorted(items, reverse=True):
+            convert = (doc, ref.path) in plan["wiki"] and ref.kind == "wiki"
+            if ref.path in plan["moves"] or convert:
+                link = link_to(doc, plan["moves"].get(ref.path, ref.path))
+                text = text[:ref.start] + (f"![{ref.alt}]({link})" if convert else link) + text[ref.end:]
                 changed = True
         if changed:
             with open(doc, "w", encoding="utf-8", newline="") as f:
@@ -185,6 +236,10 @@ def show(plan, quiet=False):
         print(f"옮기거나 이름을 바꿀 이미지 {len(plan['moves'])}개:")
         for src, dest in plan["moves"].items():
             print(f"  {src} → {dest}")
+    if plan["wiki"]:
+        print(f"표준 형식으로 바꿀 Obsidian 이미지 링크 {len(plan['wiki'])}개:")
+        for doc, path in plan["wiki"]:
+            print(f"  {path} ← {doc}")
     if plan["shared"]:
         print(f"여러 문서가 같이 쓰는 이미지 {len(plan['shared'])}개 (그대로 둠):")
         for path, docs in plan["shared"]:
@@ -201,7 +256,7 @@ def show(plan, quiet=False):
         print(f"대체 텍스트가 비었거나 기본 문구인 이미지 {len(plan['no_alt'])}개 (대체 텍스트를 쓰면 다음 실행 때 이름도 바뀜):")
         for doc, path in plan["no_alt"]:
             print(f"  {path} ← {doc}")
-    if not quiet and not any(plan[k] for k in ("moves", "shared", "missing", "unused", "no_alt")):
+    if not quiet and not any(plan[k] for k in ("moves", "wiki", "shared", "missing", "unused", "no_alt")):
         print("정리할 이미지 없음")
 
 
@@ -238,7 +293,7 @@ def main():
         sys.exit(1 if tidy(root, a.delete_unused) else 0)
     plan = build_plan(root)
     show(plan)
-    if plan["moves"] or plan["unused"]:
+    if plan["moves"] or plan["wiki"] or plan["unused"]:
         print("\n적용하려면 --apply 를 붙여 다시 실행하세요.")
     sys.exit(1 if plan["missing"] else 0)
 

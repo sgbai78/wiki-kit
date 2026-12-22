@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """핸드북에 반영된 원본 메모를 아카이브로 옮긴다.
 
-  python3 scripts/handbook/archive.py plan [--init]   옮길 파일과 아카이브 경로(ref)를 정해 계획 파일에 기록
+  python3 scripts/handbook/archive.py plan [--init]   옮길 파일과 아카이브 경로(ref)를 정해 계획 파일에 기록 (옮길 파일이 없으면 기록하지 않음)
   python3 scripts/handbook/archive.py show            계획 보기
   python3 scripts/handbook/archive.py move [--absorbed docs/handbook/_absorbed.json] [--dry-run]
   python3 scripts/handbook/archive.py cancel          계획 파일 삭제 (아무것도 옮기지 않음)
@@ -68,7 +68,18 @@ def link_for(cfg, ref):
 
 
 def cmd_plan(cfg, init):
+    mode = "init" if init else "inbox"
     files = list_files(cfg, "init_sources" if init else "inbox")
+    pending = load_plan(cfg)["mode"] if os.path.exists(plan_path(cfg)) else mode
+    if not files:
+        if pending == mode and os.path.exists(plan_path(cfg)):
+            os.remove(plan_path(cfg))
+        print(json.dumps({"plan": None, "count": 0, "chars": 0, "items": {}}, ensure_ascii=False, indent=1))
+        return
+    if pending != mode:
+        command = "init" if pending == "init" else "update"
+        sys.exit(f"끝나지 않은 {command} 계획이 있어서 새 계획을 만들지 않았습니다 ({plan_path(cfg)}). "
+                 f"먼저 /handbook {command} 을 마치거나, 그 계획을 버리려면 python3 scripts/handbook/archive.py cancel")
     archive, used, items = cfg["archive"], set(), {}
     for f in files:
         with open(f, encoding="utf-8", errors="replace") as fh:
@@ -77,7 +88,7 @@ def cmd_plan(cfg, init):
         ref = unique(f"{date[:7]}/{os.path.basename(f)}", used, archive)
         items[f] = {"ref": ref, "date": date, "chars": len(text), "link": link_for(cfg, ref)}
     data = {
-        "mode": "init" if init else "inbox",
+        "mode": mode,
         "created": datetime.date.today().isoformat(),
         "archive": archive,
         "items": items,
