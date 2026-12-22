@@ -47,19 +47,25 @@ def doc_paths(cfg):
         here, there = top("."), top(archive)
         if there and there != here:
             separate = archive
-        elif not os.path.normpath(archive).startswith(".."):
+        elif there:
             paths.append(archive)
     paths = sorted({os.path.normpath(p).replace(os.sep, "/") for p in paths if os.path.exists(p)})
     return paths, separate
 
 
 def status(paths=None, cwd=None):
+    """경로는 cwd 기준. git status 는 저장소 루트 기준으로 출력하므로 바꾼다."""
     args = ["status", "--porcelain", "-z", "--untracked-files=all"]
     if paths is not None:
         args += ["--", *paths]
     code, out, err = run(args, cwd=cwd)
     if code != 0:
         sys.exit(f"git 저장소가 아닙니다: {err}")
+    prefix = run(["rev-parse", "--show-prefix"], cwd=cwd)[1].strip() or "."
+
+    def local(path):
+        return os.path.relpath(path, prefix).replace(os.sep, "/")
+
     result, parts, i = {}, out.split("\0"), 0
     while i < len(parts):
         entry = parts[i]
@@ -67,9 +73,9 @@ def status(paths=None, cwd=None):
         if len(entry) < 4:
             continue
         xy, path = entry[:2], entry[3:]
-        result[path] = xy
+        result[local(path)] = xy
         if xy[0] in "RC" and i < len(parts):
-            result[parts[i]] = "D "
+            result[local(parts[i])] = "D "
             i += 1
     return result
 
@@ -77,9 +83,8 @@ def status(paths=None, cwd=None):
 def moved_sources(cfg):
     """아카이브로 옮긴 원본은 문서 폴더 밖에 있을 수 있어서 따로 찾는다."""
     patterns = cfg.get("init_sources", []) + cfg.get("inbox", [])
-    _, out, _ = run(["ls-files", "--deleted", "-z"])
-    return {p: " D" for p in out.split("\0")
-            if p and any(matches(p, pat) for pat in patterns)}
+    return {p: xy for p, xy in status(["."]).items()
+            if xy[1] == "D" and any(matches(p, pat) for pat in patterns)}
 
 
 def doc_changes(cfg):
@@ -94,7 +99,23 @@ def doc_changes(cfg):
 def archive_changes(separate):
     """프로젝트 루트 기준 경로 → (아카이브 저장소 기준 경로, 상태)."""
     return {os.path.normpath(os.path.join(separate, p)).replace(os.sep, "/"): (p, xy)
-            for p, xy in status(cwd=separate).items()}
+            for p, xy in status(["."], cwd=separate).items()}
+
+
+def commit_paths(changes, message, cwd=None):
+    """이미 스테이징된 삭제는 add 가, 스테이징만 하고 지운 파일은 commit 이 경로를 찾지 못해서 뺀다."""
+    add = [p for p, xy in changes.items() if xy != "D "]
+    if add:
+        code, out, err = run(["add", "-A", "--", *add], cwd=cwd)
+        if code != 0:
+            sys.exit(f"스테이징 실패: {err or out}")
+    paths = [p for p, xy in changes.items() if xy != "AD"]
+    if not paths:
+        return None
+    code, out, err = run(["commit", "-m", message, "--", *paths], cwd=cwd)
+    if code != 0:
+        sys.exit(f"커밋 실패: {err or out}")
+    return run(["rev-parse", "--short", "HEAD"], cwd=cwd)[1].strip()
 
 
 def preview(cfg):
@@ -128,22 +149,10 @@ def commit(cfg, message, only):
     left = sorted(set(in_archive) - set(archived))
     done = {}
     if files:
-        code, out, err = run(["add", "-A", "--", *files])
-        if code != 0:
-            sys.exit(f"스테이징 실패: {err or out}")
-        code, out, err = run(["commit", "-m", full, "--", *files])
-        if code != 0:
-            sys.exit(f"커밋 실패: {err or out}")
-        done["project"] = run(["rev-parse", "--short", "HEAD"])[1].strip()
+        done["project"] = commit_paths({p: changes[p] for p in files}, full)
     if archived:
-        paths = [in_archive[p][0] for p in archived]
-        code, out, err = run(["add", "-A", "--", *paths], cwd=separate)
-        if code != 0:
-            sys.exit(f"아카이브 저장소 스테이징 실패: {err or out}")
-        code, out, err = run(["commit", "-m", full, "--", *paths], cwd=separate)
-        if code != 0:
-            sys.exit(f"아카이브 저장소 커밋 실패: {err or out}")
-        done["archive"] = run(["rev-parse", "--short", "HEAD"], cwd=separate)[1].strip()
+        done["archive"] = commit_paths(dict(in_archive[p] for p in archived), full, cwd=separate)
+    done = {repo: commit_hash for repo, commit_hash in done.items() if commit_hash}
     if not done:
         print("커밋할 문서 변경이 없습니다.")
         return

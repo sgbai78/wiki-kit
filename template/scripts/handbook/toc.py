@@ -25,16 +25,27 @@ HEADER = """# 핸드북 목차
 
 
 def field(fm, key):
-    m = re.search(rf"^{key}:\s*(.*)$", fm, re.M)
-    value = m.group(1).strip() if m else ""
+    m = re.search(rf"^{key}:[ \t]*(.*)$", fm, re.M)
+    return unquote(m.group(1).strip()) if m else ""
+
+
+def unquote(value):
     if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
         value = value[1:-1]
     return value
 
 
+def list_field(fm, key):
+    inline = field(fm, key).strip("[]").strip()
+    if inline:
+        return inline
+    m = re.search(rf"^{key}:[ \t]*\n((?:[ \t]*-[ \t]+.*(?:\n|$))+)", fm, re.M)
+    return ", ".join(unquote(x.strip()[1:].strip()) for x in m.group(1).splitlines()) if m else ""
+
+
 def entries(root):
     out = collections.OrderedDict()
-    for f in sorted(glob.glob(f"{root}/*/*.md")):
+    for f in sorted(glob.glob(f"{root}/*/**/*.md", recursive=True)):
         f = f.replace(os.sep, "/")
         if os.path.basename(f).startswith("_") or f.endswith("/README.md") or "/_" in f:
             continue
@@ -43,11 +54,11 @@ def entries(root):
         if not m:
             continue
         fm = m.group(1)
-        tags = field(fm, "tags").strip("[]").strip()
+        tags = list_field(fm, "tags")
         line = f"- `{f}` **{field(fm, 'title')}**: {field(fm, 'summary')}"
         if tags:
             line += f" (다른 이름: {tags})"
-        out.setdefault(f.split("/")[-2], []).append(line)
+        out.setdefault(f[len(root) + 1:].split("/")[0], []).append(line)
     return out
 
 

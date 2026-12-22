@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import sys
 
 # Windows는 파이프로 넘기는 출력을 cp949로 인코딩함

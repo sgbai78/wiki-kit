@@ -11,6 +11,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from assets import outside_code  # noqa: E402
 from config import load_config  # noqa: E402
 from lint import FOOTNOTE_DEF as DEF, FOOTNOTE_REF as REF, footnote_problems, md_files  # noqa: E402
 
@@ -22,9 +23,11 @@ def renumber(text):
     if not sep:
         return text
     defs = dict(DEF.findall(notes))
-    order = list(dict.fromkeys(REF.findall(head)))
+    visible = outside_code(head)
+    order = list(dict.fromkeys([m.group(1) for m in REF.finditer(head) if visible(m.start())] + list(defs)))
     new = {label: str(i + 1) for i, label in enumerate(order)}
-    head = REF.sub(lambda m: f"[^{new[m.group(1)]}]", head)
+    head = REF.sub(lambda m: f"[^{new[m.group(1)]}]" if visible(m.start()) else m.group(0), head)
+    defs = {label: REF.sub(lambda m: f"[^{new.get(m.group(1), m.group(1))}]", note) for label, note in defs.items()}
     rest = DEF.sub("", notes).strip("\n")
     body = "\n".join(f"[^{new[label]}]: {defs[label]}" for label in order)
     return head + sep + "\n" + body + "\n" + (f"\n{rest}\n" if rest else "")

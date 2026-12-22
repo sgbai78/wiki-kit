@@ -9,7 +9,6 @@
 표준 라이브러리만 사용한다.
 """
 import collections
-import fnmatch
 import json
 import os
 import sys

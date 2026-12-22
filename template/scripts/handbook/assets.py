@@ -84,13 +84,14 @@ def is_image(target):
     return os.path.splitext(urllib.parse.unquote(target.split("#")[0]))[1].lower() in IMAGE_EXT
 
 
-def image_refs(text):
+def outside_code(text):
     hidden = [(m.start(), m.end()) for m in FENCE.finditer(text)]
     hidden += [(m.start(), m.end()) for m in re.finditer(r"`[^`\n]*`", text)]
+    return lambda pos: not any(a <= pos < b for a, b in hidden)
 
-    def visible(pos):
-        return not any(a <= pos < b for a, b in hidden)
 
+def image_refs(text):
+    visible = outside_code(text)
     inline = set()
     for m in MD_IMAGE.finditer(text):
         if visible(m.start()):

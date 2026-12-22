@@ -25,9 +25,8 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from assets import handbook_files, image_refs, link_to, resolve, resolve_wiki  # noqa: E402
 from config import file_date, list_files, load_config  # noqa: E402
-
-IMAGE = re.compile(r"(!\[[^\]]*\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
 
 
 def plan_path(cfg):
@@ -122,24 +121,29 @@ def add_frontmatter(text, fields):
 
 def copy_images(src, text, dest_dir, month_dir, used):
     """원본이 참조하던 로컬 이미지를 <archive>/<YYYY-MM>/assets/ 로 복사하고 링크를 고친다."""
-    copied, missing = [], []
-
-    def repl(m):
-        target = m.group(2)
-        if re.match(r"^[a-z]+:", target) or target.startswith("#"):
-            return m.group(0)
-        path = os.path.normpath(os.path.join(os.path.dirname(src), target.split("#")[0]))
+    copied, missing = {}, []
+    folder = os.path.dirname(src) or "."
+    for start, end, kind, target, alt in sorted(image_refs(text), reverse=True):
+        if kind == "link":
+            continue
+        if kind == "wiki":
+            path = resolve_wiki(src, target, folder, handbook_files(folder, want_images=True))
+        elif target.startswith("/"):
+            path = target
+        else:
+            path = resolve(src, target)
+        if path is None:
+            continue
         if not os.path.isfile(path):
             missing.append(target)
-            return m.group(0)
-        name = unique(f"assets/{os.path.basename(path)}", used, month_dir)
-        os.makedirs(os.path.join(month_dir, "assets"), exist_ok=True)
-        shutil.copy2(path, os.path.join(month_dir, name))
-        copied.append(path)
-        rel = os.path.relpath(os.path.join(month_dir, name), dest_dir).replace(os.sep, "/")
-        return m.group(1) + rel + m.group(3)
-
-    return IMAGE.sub(repl, text), copied, missing
+            continue
+        if path not in copied:
+            name = unique(f"assets/{os.path.basename(path)}", used, month_dir)
+            os.makedirs(os.path.join(month_dir, "assets"), exist_ok=True)
+            shutil.copy2(path, os.path.join(month_dir, name))
+            copied[path] = link_to(os.path.join(dest_dir, "memo.md"), os.path.join(month_dir, name))
+        text = text[:start] + (f"![{alt}]({copied[path]})" if kind == "wiki" else copied[path]) + text[end:]
+    return text, list(copied), missing
 
 
 def cmd_move(cfg, absorbed_path, dry):

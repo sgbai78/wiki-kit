@@ -207,5 +207,138 @@ class SeparateArchive(KitTest):
         self.assertEqual(self.git("status", "--short", cwd=self.archive), "?? other.md\n")
 
 
+class CommitPaths(KitTest):
+    def test_staged_deletion(self):
+        self.git("rm", "-q", KIT_GUIDE)
+        self.script("commit.py", "run", "-m", "삭제")
+        self.assertEqual(self.git("status", "--short"), "")
+
+    def test_file_staged_then_removed(self):
+        memo = "docs/inbox/2026-12-22-a.md"
+        self.write(memo, "메모\n")
+        self.git("add", "--", memo)
+        self.script("archive.py", "plan")
+        self.script("archive.py", "move")
+        self.script("commit.py", "run", "-m", "반영")
+        self.assertEqual(self.git("status", "--short"), "")
+
+    def test_renamed_document(self):
+        self.git("mv", DEPLOY, f"{GUIDE}/새-이름.md")
+        self.script("commit.py", "run", "-m", "이름 변경")
+        self.assertEqual(self.git("status", "--short"), "")
+
+    def test_staged_code_change_stays_out(self):
+        self.write("app.py", "x = 1\n")
+        self.git("add", "--", "app.py")
+        self.doc(DEPLOY, "고침")
+        self.assertEqual(self.preview()["other_changes_not_committed"], 1)
+        self.script("commit.py", "run", "-m", "수정")
+        self.assertEqual(self.git("status", "--short"), "A  app.py\n")
+
+
+class ProjectInSubfolder(KitTest):
+    def setUp(self):
+        self.repo = None
+        super().setUp()
+
+    def new_repo(self, path):
+        self.repo = path
+        super().new_repo(path)
+        self.root = os.path.join(path, "app")
+        os.makedirs(self.root)
+        with open(os.path.join(path, "other.md"), "w") as f:
+            f.write("다른 프로젝트")
+        self.git("add", "--", "other.md", cwd=path)
+        self.git("commit", "-qm", "other", cwd=path)
+
+    def test_commit(self):
+        self.config('init_sources=["**/*.md"]', "archive=../archive")
+        self.commit_all()
+        self.write("docs/inbox/2026-12-22-a.md", "메모\n")
+        self.commit_all()
+        os.remove(os.path.join(self.repo, "other.md"))
+        self.script("archive.py", "plan")
+        self.script("archive.py", "move")
+        self.assertEqual(self.preview()["doc_changes"],
+                         ["?? ../archive/2026-12/2026-12-22-a.md", " D docs/inbox/2026-12-22-a.md"])
+        self.script("commit.py", "run", "-m", "반영")
+        self.assertEqual(self.git("status", "--short"), " D ../other.md\n")
+
+
+class TocAndLint(KitTest):
+    def toc(self):
+        self.script("toc.py")
+        return self.read(f"{HANDBOOK}/_toc.md")
+
+    def test_image_name_with_space(self):
+        self.write(f"{GUIDE}/my diagram.png", "png")
+        self.doc(DEPLOY, "![구성](<my diagram.png>)")
+        self.script("toc.py")
+        self.assertNotIn("ERROR", self.script("lint.py"))
+
+    def test_missing_target_is_still_an_error(self):
+        self.doc(DEPLOY, "[없음](no%20file.md)")
+        self.script("toc.py")
+        self.assertIn("링크 대상 없음 → no file.md", self.script("lint.py", ok=False).stdout)
+
+    def test_nested_document_is_in_toc(self):
+        self.doc(f"{HANDBOOK}/구성요소/하위/깊은-문서.md", "본문")
+        self.assertRegex(self.toc(), r"## 구성요소\n\n- `docs/handbook/구성요소/하위/깊은-문서\.md`")
+
+    def test_block_list_tags(self):
+        self.doc(DEPLOY, "본문", tags='tags:\n  - 배포\n  - "deploy"')
+        self.assertIn("(다른 이름: 배포, deploy)", self.toc())
+
+    def test_empty_field_does_not_take_next_line(self):
+        self.doc(DEPLOY, "본문")
+        self.write(DEPLOY, self.read(DEPLOY).replace("summary: 요약", "summary:"))
+        self.assertIn("**배포하는 방법**:  (다른 이름: a)", self.toc())
+
+    def test_exclude_applies_to_root_folder(self):
+        self.write("node_modules/x/README.md", "x")
+        self.write("notes/node_modules/README.md", "x")
+        self.write("notes/a.md", "x")
+        self.config('init_sources=["n*/**/*.md"]')
+        items = json.loads(self.script("archive.py", "plan", "--init"))["items"]
+        self.assertEqual(list(items), ["notes/a.md"])
+
+
+class ArchiveImages(KitTest):
+    def test_images_are_copied_and_relinked(self):
+        self.write("docs/inbox/img/my pic.png", "png")
+        self.write("docs/inbox/img/wiki.png", "png")
+        absolute = os.path.join(self.tmp, "shot.png")
+        with open(absolute, "w") as f:
+            f.write("png")
+        self.write("docs/inbox/2026-12-22-a.md",
+                   f"![a](img/my%20pic.png)\n![b](<img/my pic.png>)\n![[wiki.png|c]]\n![d]({absolute})\n![e](https://x.y/z.png)\n")
+        self.script("archive.py", "plan")
+        self.assertNotIn("찾지 못한", self.script("archive.py", "move"))
+        self.assertTrue(self.read("docs/archive/2026-12/2026-12-22-a.md").endswith(
+            "![a](assets/my%20pic.png)\n![b](assets/my%20pic.png)\n![c](assets/wiki.png)\n"
+            "![d](assets/shot.png)\n![e](https://x.y/z.png)\n"))
+        self.assertTrue(os.path.exists(self.path("docs/archive/2026-12/assets/my pic.png")))
+
+
+class Footnotes(KitTest):
+    def test_example_in_code_is_ignored(self):
+        self.doc(DEPLOY, "나중[^7]. 먼저[^2]. 형식은 `[^9]`다.", notes="\n[^2]: 둘\n[^7]: 일곱\n")
+        self.script("footnotes.py")
+        text = self.read(DEPLOY)
+        self.assertIn("나중[^1]. 먼저[^2]. 형식은 `[^9]`다.", text)
+        self.assertTrue(text.endswith("[^1]: 일곱\n[^2]: 둘\n"), text)
+
+
+class Installer(KitTest):
+    def test_documented_git_add_covers_updated_kit_files(self):
+        with open(os.path.join(KIT, "README.md"), encoding="utf-8") as f:
+            section = f.read().split("### 4.4")[1].split("\n## ")[0]
+        listed = [p for line in re.findall(r"^\s*git add ([^#\n]*)", section, re.M) for p in line.split()]
+        files = [f for f in json.loads(self.read("scripts/handbook/kit-manifest.json"))["files"]
+                 if "#" not in f and not f.endswith(".gitkeep")]
+        for rel in files + [f"{HANDBOOK}/_config.json"]:
+            self.assertTrue(any(rel == p or rel.startswith(p + "/") for p in listed), rel)
+
+
 if __name__ == "__main__":
     unittest.main()

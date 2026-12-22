@@ -19,7 +19,7 @@ from assets import build_plan  # noqa: E402
 from config import list_files, load_config  # noqa: E402
 from toc import is_current, toc_path  # noqa: E402
 
-LINK = re.compile(r"!?\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+LINK = re.compile(r"!?\[([^\]]*)\]\((<[^>\n]+>|[^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.S | re.M)
 FOOTNOTE_REF = re.compile(r"\[\^([\w-]+)\](?!:)")
 FOOTNOTE_DEF = re.compile(r"^\[\^([\w-]+)\]: (.*)$", re.M)
@@ -106,11 +106,11 @@ def links_in(body):
     body = FENCE.sub("", body)
     body = re.sub(r"`[^`\n]*`", "", body)
     for m in LINK.finditer(body):
-        target = m.group(2)
+        target = m.group(2).strip("<>")
         if re.match(r"^[a-z]+:", target):
             continue
         path, _, fragment = target.partition("#")
-        yield m.group(0).startswith("!"), path, urllib.parse.unquote(fragment)
+        yield m.group(0).startswith("!"), urllib.parse.unquote(path), urllib.parse.unquote(fragment)
 
 
 def slug(heading):

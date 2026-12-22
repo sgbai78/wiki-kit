@@ -26,7 +26,7 @@ def expand(patterns, exclude):
     for pattern in patterns:
         files.update(glob.glob(pattern, recursive=True))
     files = {f.replace(os.sep, "/") for f in files if os.path.isfile(f)}
-    return sorted(f for f in files if not any(fnmatch.fnmatch(f, p) for p in exclude))
+    return sorted(f for f in files if not any(matches(f, p) for p in exclude))
 
 
 def matches(path, pattern):

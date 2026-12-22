@@ -132,7 +132,7 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
    /handbook update
    ```
 4. 반영 계획을 확인한다. 계획에는 고칠 문서, 새 문서, 넣지 않을 메모가 있다. 같은 사실은 한 문서에만 배정된다.
-5. 터미널에서 변경 내용을 검토한다.
+5. 터미널에서 변경 내용을 검토한다. 한글 파일 이름이 `\352\260\200`처럼 나오면 `git config core.quotepath false`를 한 번 실행한다.
    ```bash
    git diff docs/handbook
    ```
@@ -220,7 +220,8 @@ git config alias.lc 'log --oneline --invert-grep --grep=^docs(handbook)'
    ```
 5. 키트 파일을 문서 변경과 따로 커밋한다.
    ```bash
-   git add .claude scripts/handbook docs/handbook/_style.md docs/handbook/_templates CLAUDE.md
+   git add .claude scripts/handbook docs/handbook/_config.json docs/handbook/_style.md docs/handbook/_templates CLAUDE.md
+   git add docs/handbook/가이드/핸드북을-관리하는-방법.md  # 이 문서를 지우지 않았을 때만
    git add docs/handbook/_restyle.json  # 파일이 생겼을 때만
    git commit -m "chore: 핸드북 키트 갱신"
    ```
