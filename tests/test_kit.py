@@ -452,6 +452,15 @@ class Alerts(KitTest):
         self.assertNotIn("알림 상자", self.script("lint.py", ok=False).stdout)
         self.assertEqual(self.script("alerts.py"), "")
 
+    def test_only_given_documents_change(self):
+        other = f"{HANDBOOK}/가이드/다른-문서.md"
+        for path in (DEPLOY, other):
+            self.doc(path, "> [!WARNING] 제목\n> 본문이다.")
+        before = self.read(other)
+        self.script("alerts.py", DEPLOY)
+        self.assertIn("> [!WARNING]\n> **제목**\n", self.read(DEPLOY))
+        self.assertEqual(self.read(other), before)
+
     def test_kit_files_do_not_use_inline_titles(self):
         for folder, _, names in os.walk(os.path.join(KIT, "template")):
             for name in names:

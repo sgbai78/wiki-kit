@@ -218,7 +218,7 @@ git config alias.lc 'log --oneline --invert-grep --grep=^docs(handbook)'
    claude --continue
    ```
 4. `.kit-new` 파일이 있으면 원래 파일과 비교한다. 필요한 부분을 원래 파일로 옮기고 `.kit-new` 파일을 지운다. 고친 파일을 커밋한다.
-5. 출력에 "이미 쓴 문서에 적용할 작성 규칙"이 있으면 그 프로젝트의 채팅창에서 아래 명령을 실행한다. 설치 명령이 그 규칙을 `docs/handbook/_restyle.json`에 적어 두었으므로 규칙 번호는 쓰지 않는다. 특정 규칙만 다시 적용하려면 `/handbook restyle 1.8`처럼 번호를 붙인다.
+5. 출력에 "이미 쓴 문서에 적용할 작성 규칙"이 있으면 그 프로젝트의 채팅창에서 아래 명령을 실행한다. 설치 명령이 그 규칙을 `docs/handbook/_restyle.json`에 적어 두었으므로 규칙 번호는 쓰지 않는다. 특정 규칙만 다시 적용하려면 `/handbook restyle 1.8`처럼 번호를 붙인다. 이 명령은 마지막에 알림 상자의 형식도 고치고 따로 커밋한다.
    ```
    /handbook restyle
    ```

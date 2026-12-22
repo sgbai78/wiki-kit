@@ -91,15 +91,18 @@ argument-hint: update | init | setup | restyle [규칙 번호] | plan | lint
 9. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 마무리에서 고친 것, 아카이브 위치, 사람이 할 일, 커밋 결과를 보고한다. lint가 근거 파일이 바뀐 문서를 알렸으면 `python3 scripts/handbook/stale.py` 출력에서 없어진 파일이 있는 문서를 먼저, 그다음 개수가 많은 문서를 골라 최대 5개를 알린다. 그 문서를 코드와 대조할지는 사용자가 정한다 (`_style.md` 8장). `lint.py` 출력의 '키트' 항목에 새 키트 버전 안내가 있으면 그 설치 명령도 알린다. 설치는 사용자가 터미널에서 한다.
 
 ## restyle [규칙 번호] (이미 쓴 문서에 작성 규칙 적용)
-키트를 갱신하면 설치 명령이 이미 쓴 문서에 다시 적용할 규칙을 `docs/handbook/_restyle.json`의 `pending`에 적는다. 이 명령은 그 규칙을 적용한다. 사실은 바꾸지 않고 문장과 frontmatter의 `summary`, `tags`만 고친다.
-1. 적용할 규칙을 정한다. 인자로 규칙 번호를 받았으면 (예: `1.8`) 그 규칙만 적용한다. 인자가 없으면 `_restyle.json`의 `pending`을 모두 적용한다. 파일이 없거나 `pending`이 비어 있으면 "적용할 규칙 없음"이라고 말하고 끝낸다.
+키트를 갱신하면 설치 명령이 이미 쓴 문서에 다시 적용할 규칙을 `docs/handbook/_restyle.json`의 `pending`에 적는다. 이 명령은 그 규칙을 적용한다. 사실은 바꾸지 않고 문장과 frontmatter의 `summary`, `tags`만 고친다. 마지막에 알림 상자의 형식을 고치고 따로 커밋한다.
+1. 적용할 규칙을 정한다. 인자로 규칙 번호를 받았으면 (예: `1.8`) 그 규칙만 적용한다. 인자가 없으면 `_restyle.json`의 `pending`을 모두 적용한다. 파일이 없거나 `pending`이 비어 있으면 "적용할 규칙 없음"이라고 말하고 8단계로 간다.
 2. `docs/handbook/_style.md`에서 규칙마다 그 절을 읽는다. 절의 **점검** 줄에 따옴표로 묶인 문구가 있으면, 문구마다 `docs/handbook/`을 검색해서 대상 문서와 걸린 줄 번호를 모은다. `_`로 시작하는 파일은 뺀다. **점검** 줄이 `lint.py`의 경고를 가리키면 따옴표로 묶인 문구를 검색하지 않고, `lint.py`를 실행해서 그 경고가 나온 문서만 대상으로 한다. 따옴표로 묶인 문구도 lint 경고도 없는 규칙은 모든 문서가 대상이다. 점검 줄이 결정기록처럼 문서 종류를 정하면 그 종류의 문서만 본다.
 3. 대상 문서와 문서별로 걸린 규칙과 줄 수를 표로 보여준다. 문서마다 writer를 하나씩 실행한다고 알리고, 진행할지 묻는다 (AskUserQuestion: 진행 / 그만두기).
 4. **작성**: 대상 문서마다 `handbook-writer`를 **restyle 모드**로 시작한다 (병렬 규칙은 init과 같다). 작업 지시: 모드(restyle), 대상 경로, 규칙 번호 목록, 규칙별로 2단계에서 걸린 줄 번호나 lint 경고. 한 문서에 여러 규칙이 걸렸으면 writer 하나에 모두 준다.
 5. writer가 소제목을 고쳤으면 다른 문서에서 옛 소제목을 가리키는 링크(`<문서>.md#옛-소제목`)를 찾아 새 소제목으로 고친다. writer가 `summary`를 고쳤으면 대문과 분류 목차에 옮겨 쓴 `summary`도 같이 고친다. 그다음 `python3 scripts/handbook/toc.py`와 `python3 scripts/handbook/lint.py`를 실행한다.
 6. **검토 요청**: writer들의 `changes`를 문서별 표(고치기 전, 고친 뒤, 이유)로 보여준다. lint 결과와 `git -c core.quotepath=false diff --stat docs/handbook`도 보여준다. AskUserQuestion으로 묻는다: 승인 / 되돌리기. 되돌리기는 이번에 writer가 고친 파일만 `git restore`한다.
 7. **승인되면**: 적용한 규칙을 `_restyle.json`의 `pending`에서 지운다. `pending`이 비면 파일을 지운다. 이어서 **커밋 단계**를 실행한다. 메시지 예: `작성 규칙 1.8, 1.6 적용 — 문서 6개`.
-8. **보고**: 고친 문서 수, 고치거나 지운 문장 수, 커밋 결과를 보고한다.
+8. **알림 상자**: `python3 scripts/handbook/lint.py`를 실행한다. '알림 상자' 경고가 없으면 9단계로 간다. 경고가 있으면 아래를 차례로 한다. 형식만 바뀌므로 7단계의 커밋과 섞지 않는다.
+   1. `git -c core.quotepath=false status --short docs/handbook`으로 커밋되지 않은 변경이 있는 문서를 받는다. 그런 문서가 없으면 `python3 scripts/handbook/alerts.py`를 실행한다. 있으면 그 문서를 뺀 나머지 문서를 인자로 주고 `python3 scripts/handbook/alerts.py <파일...>`을 실행한다.
+   2. `alerts.py`가 `고침`으로 출력한 문서가 있으면 그 문서만 **커밋 단계**로 커밋한다. 메시지 예: `알림 상자 형식 수정 — 문서 9개`.
+9. **보고**: 고친 문서 수, 고치거나 지운 문장 수, 형식을 고친 알림 상자 수, 커밋 결과를 보고한다. 8단계에서 뺀 문서가 있으면 목록을 보여주고, 그 문서의 변경을 커밋한 뒤 `/handbook restyle`을 다시 실행하라고 알린다.
 
 ## plan (init 4단계에서 쓴다. 따로 실행해도 된다)
 1. `docs/handbook/_style.md`, `docs/handbook/_config.json`, init 3단계의 분류 결과를 읽는다. 분류 결과가 없으면 원본마다 제목 줄(`^#`)과 앞 20줄만 읽는다.
