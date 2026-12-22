@@ -213,12 +213,16 @@ git config alias.lc 'log --oneline --invert-grep --grep=^docs(handbook)'
    ~/tools/wiki-kit/install.sh --all --commit
    ```
    **확인:** 키트 변경 내역(`CHANGELOG.md`)이 나온 뒤, 프로젝트마다 바뀐 파일 목록과 `커밋: <해시>` 줄이 나온다.
-3. `.kit-new` 파일이 있으면 원래 파일과 비교한다. 필요한 부분을 원래 파일로 옮기고 `.kit-new` 파일을 지운다. 고친 파일을 커밋한다.
-4. 출력에 "이미 쓴 문서에 적용할 작성 규칙"이 있으면 그 프로젝트의 채팅창에서 아래 명령을 실행한다. 설치 명령이 그 규칙을 `docs/handbook/_restyle.json`에 적어 두었으므로 규칙 번호는 쓰지 않는다. 특정 규칙만 다시 적용하려면 `/handbook restyle 1.8`처럼 번호를 붙인다.
+3. 출력에 "Claude Code를 종료하고 다시 여세요"가 있으면 그 프로젝트에서 열려 있는 세션을 종료하고 다시 연다. 이미 열려 있던 세션에는 새로 설치한 `/handbook` 명령이 보이지 않는다.
+   ```bash
+   claude --continue
+   ```
+4. `.kit-new` 파일이 있으면 원래 파일과 비교한다. 필요한 부분을 원래 파일로 옮기고 `.kit-new` 파일을 지운다. 고친 파일을 커밋한다.
+5. 출력에 "이미 쓴 문서에 적용할 작성 규칙"이 있으면 그 프로젝트의 채팅창에서 아래 명령을 실행한다. 설치 명령이 그 규칙을 `docs/handbook/_restyle.json`에 적어 두었으므로 규칙 번호는 쓰지 않는다. 특정 규칙만 다시 적용하려면 `/handbook restyle 1.8`처럼 번호를 붙인다.
    ```
    /handbook restyle
    ```
-5. 프로젝트마다 원격 저장소에 push한다. 설치 명령은 push하지 않는다.
+6. 프로젝트마다 원격 저장소에 push한다. 설치 명령은 push하지 않는다.
 
 **설치 명령의 옵션**
 

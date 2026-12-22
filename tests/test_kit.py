@@ -416,6 +416,12 @@ class Installer(KitTest):
         self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? docs/memo.md\n")
         self.assertIn("핸드북 키트 설치 (v", self.git("log", "-1", "--format=%s"))
 
+    def test_new_command_asks_to_reopen_claude_code(self):
+        notice = "Claude Code를 종료하고 다시 여세요"
+        self.assertNotIn(notice, self.installer(self.root))
+        shutil.rmtree(self.path(".claude"))
+        self.assertIn(notice, self.installer(self.root))
+
     def test_project_in_subfolder_is_committed(self):
         repo = os.path.join(self.tmp, "mono")
         self.new_repo(repo)

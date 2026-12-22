@@ -33,6 +33,7 @@ MANIFEST = "scripts/handbook/kit-manifest.json"
 CONFIG = "docs/handbook/_config.json"
 RESTYLE = "docs/handbook/_restyle.json"
 TOC = "docs/handbook/_toc.md"
+SKILL = ".claude/skills/handbook/SKILL.md"
 RESTYLE_CMD = re.compile(r"/handbook restyle ([\d.]+)")
 SECTION_FILE = "CLAUDE.handbook.md"
 SECTION_KEY = "CLAUDE.md#프로젝트 문서"
@@ -286,6 +287,8 @@ def install():
     print(f"\n완료 (키트 v{latest}).")
     if not installed and not has_handbook:
         print("다음: 이 프로젝트에서 Claude Code를 새로 열고 /handbook init")
+    elif SKILL in result["add"]:
+        print("이 프로젝트에서 열려 있는 Claude Code를 종료하고 다시 여세요. /handbook 명령을 새로 설치해서 지금 열려 있는 세션에는 보이지 않습니다.")
     return sorted({*files, *old} - {SECTION_KEY}) + ["CLAUDE.md", CONFIG, MANIFEST, RESTYLE]
 
 
