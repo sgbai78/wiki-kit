@@ -7,7 +7,6 @@
 표준 라이브러리만 사용한다.
 """
 import collections
-import glob
 import json
 import os
 import re
@@ -16,7 +15,7 @@ import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from assets import build_plan  # noqa: E402
-from config import list_files, load_config  # noqa: E402
+from config import list_files, load_config, md_files  # noqa: E402
 from toc import is_current, toc_path  # noqa: E402
 
 LINK = re.compile(r"!?\[([^\]]*)\]\((<[^>\n]+>|[^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -146,16 +145,6 @@ def footnote_problems(text):
 def sections(body):
     parts = re.split(r"^(#{2,4} .*)$", body, flags=re.M)
     return list(zip(parts[1::2], parts[2::2]))
-
-
-def md_files(root):
-    out = []
-    for f in glob.glob(f"{root}/**/*.md", recursive=True):
-        f = f.replace(os.sep, "/")
-        if any(p.startswith("_") for p in f[len(root) + 1:].split("/")):
-            continue
-        out.append(f)
-    return sorted(out)
 
 
 def planned_archive_paths(cfg):

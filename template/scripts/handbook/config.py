@@ -38,6 +38,16 @@ def list_files(cfg, key):
     return expand(cfg.get(key, []), cfg.get("exclude", []))
 
 
+def md_files(root):
+    out = []
+    for f in glob.glob(f"{root}/**/*.md", recursive=True):
+        f = f.replace(os.sep, "/")
+        if any(p.startswith("_") for p in f[len(root) + 1:].split("/")):
+            continue
+        out.append(f)
+    return sorted(out)
+
+
 def file_date(path):
     """git 마지막 커밋 날짜, 없으면 수정 시각."""
     try:

@@ -12,8 +12,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from assets import outside_code  # noqa: E402
-from config import load_config  # noqa: E402
-from lint import FOOTNOTE_DEF as DEF, FOOTNOTE_REF as REF, footnote_problems, md_files  # noqa: E402
+from config import load_config, md_files  # noqa: E402
+from lint import FOOTNOTE_DEF as DEF, FOOTNOTE_REF as REF, footnote_problems  # noqa: E402
 
 SOURCES = "\n## 출처\n"
 
