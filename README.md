@@ -112,7 +112,8 @@ LLM과 함께 개발하면 md 메모가 많이 쌓인다. 이 메모에는 세 �
 | 상태를 확인하는 방법 (Claude 없이) | 터미널 | `python3 scripts/handbook/lint.py` |
 | 확인한 뒤에 근거 코드가 바뀐 문서를 찾는 방법 | 터미널 | `python3 scripts/handbook/stale.py` |
 | 설정을 바꾸는 방법 | 채팅창 | `/handbook setup` |
-| 키트 새 버전을 받는 방법 | 터미널 | [4.4](#44-키트-새-버전-받기) |
+| 키트 새 버전을 받는 방법 | 채팅창 | `/handbook upgrade` |
+| 모든 프로젝트의 키트를 한 번에 갱신하는 방법 | 터미널 | [4.4](#44-키트-새-버전-받기) |
 | 새 작성 규칙을 이미 쓴 문서에 적용하는 방법 | 채팅창 | `/handbook restyle` |
 | 설치된 키트 버전을 확인하는 방법 | 터미널 | `python3 scripts/handbook/lint.py`의 '키트' 항목 |
 
@@ -202,7 +203,19 @@ git config alias.lc 'log --oneline --invert-grep --grep=^docs(handbook)'
 
 ### 4.4 키트 새 버전 받기
 
-키트를 갱신하려면 설치 명령을 다시 실행한다. `--all --commit`을 붙이면 이 PC에서 키트를 설치한 모든 프로젝트를 한 번에 갱신하고 커밋한다. `/handbook update`는 키트를 설치하지 않는다. 설치된 버전보다 새 버전이 키트 저장소에 있으면 `lint.py`와 `/handbook update`가 알려 준다.
+프로젝트 하나는 채팅창에서 `/handbook upgrade`로 갱신한다. 모든 프로젝트를 한 번에 갱신하려면 터미널에서 설치 명령을 다시 실행한다.
+
+**프로젝트 하나 갱신 (채팅창)**
+
+```
+/handbook upgrade
+```
+
+Claude가 키트를 최신으로 받아 이 프로젝트에 설치하고, 키트 파일을 커밋할지 묻는다. `.kit-new` 파일이 있으면 원래 파일로 옮길 부분도 보여준다. 설치된 버전보다 새 버전이 키트 저장소에 있으면 `lint.py`가 알려 주고, `/handbook update`는 끝날 때 갱신할지 묻는다.
+
+> **참고: v18 이하가 설치된 프로젝트에는 `/handbook upgrade`가 없습니다.** 아래 설치 명령으로 한 번 갱신하십시오.
+
+**모든 프로젝트 갱신 (터미널)**
 
 1. 키트를 최신으로 받는다.
    ```bash
@@ -284,7 +297,7 @@ Claude는 원본 메모의 내용을 고치지 않는다. 옮길 때 frontmatter
 
 | 파일 | 역할 |
 |---|---|
-| `.claude/skills/handbook/` | `/handbook` 명령: init, update, restyle, setup, plan, lint |
+| `.claude/skills/handbook/` | `/handbook` 명령: init, update, upgrade, restyle, setup, plan, lint |
 | `.claude/agents/handbook-writer.md` | 문서 한 편을 쓰거나 고친다. init에서는 원본을 코드와 대조한다 |
 | `.claude/agents/inbox-triager.md` | 메모의 주제를 나누고, 주제마다 맡을 문서를 정한다 |
 | `.claude/agents/handbook-editor.md` | 대문, 분류 목차, 용어집, `_toc.md`를 만들고 링크를 정리한다 |

@@ -1,16 +1,17 @@
 ---
 name: handbook
-description: 프로젝트 핸드북(docs/handbook, 사람과 에이전트가 함께 읽는 기준 문서)을 관리한다. /handbook setup 은 정리할 원본 폴더, 아카이브 위치 등을 물어서 설정한다 (init이 처음에 자동으로 실행한다). /handbook init 은 처음 한 번 기존 원본 메모를 정리해서 핸드북을 만들고 원본을 아카이브로 보낸다. /handbook update 는 docs/inbox 의 새 메모와 사람이 직접 고친 문서를 핸드북에 반영한다. 목차와 이미지를 정리하고, 메모는 아카이브로 보낸다 (absorb 는 옛 이름). /handbook restyle 은 키트를 갱신한 뒤 이미 쓴 문서에 새 작성 규칙을 적용한다 (규칙 번호를 주면 그 규칙만). /handbook plan, /handbook lint (검사만).
+description: 프로젝트 핸드북(docs/handbook, 사람과 에이전트가 함께 읽는 기준 문서)을 관리한다. /handbook setup 은 정리할 원본 폴더, 아카이브 위치 등을 물어서 설정한다 (init이 처음에 자동으로 실행한다). /handbook init 은 처음 한 번 기존 원본 메모를 정리해서 핸드북을 만들고 원본을 아카이브로 보낸다. /handbook update 는 docs/inbox 의 새 메모와 사람이 직접 고친 문서를 핸드북에 반영한다. 목차와 이미지를 정리하고, 메모는 아카이브로 보낸다 (absorb 는 옛 이름). /handbook upgrade 는 핸드북 키트의 새 버전을 받아 이 프로젝트에 설치한다. /handbook restyle 은 키트를 갱신한 뒤 이미 쓴 문서에 새 작성 규칙을 적용한다 (규칙 번호를 주면 그 규칙만). /handbook plan, /handbook lint (검사만).
 disable-model-invocation: true
-argument-hint: update | init | setup | restyle [규칙 번호] | plan | lint
+argument-hint: update | upgrade | init | setup | restyle [규칙 번호] | plan | lint
 ---
 # /handbook: 핸드북 (기준 문서)
 
-인자: `$ARGUMENTS` (없으면 `lint`를 실행한다. `configured`가 false면 `init`을, inbox에 메모가 있거나 `docs/handbook/`에 커밋되지 않은 변경이 있으면 `update`를, `docs/handbook/_restyle.json`에 규칙이 있으면 `restyle`을 권한다)
+인자: `$ARGUMENTS` (없으면 `lint`를 실행한다. `configured`가 false면 `init`을, inbox에 메모가 있거나 `docs/handbook/`에 커밋되지 않은 변경이 있으면 `update`를, `docs/handbook/_restyle.json`에 규칙이 있으면 `restyle`을, lint가 키트 새 버전을 알리면 `upgrade`를 권한다)
 
 ```
 처음 한 번:  기존 원본 ─init─▶ 핸드북 + 목차(_toc.md) + 원본은 아카이브로
 평소:       inbox 메모, 직접 고친 문서 ─update─▶ 핸드북 반영 + 목차·이미지 정리 + 메모는 아카이브로
+키트 새 버전: 키트 저장소 ─upgrade─▶ 스크립트, 명령, 작성 규칙 교체
 키트 갱신 뒤: 이미 쓴 문서 ─restyle─▶ 새 작성 규칙 적용
 ```
 
@@ -82,13 +83,24 @@ argument-hint: update | init | setup | restyle [규칙 번호] | plan | lint
    4. 1단계에서 직접 고친 문서 가운데 본문이 바뀐 문서는 frontmatter의 `updated`를 오늘 날짜로 바꾼다.
    5. 2~4에서 고친 것이 있으면 `toc.py`와 `lint.py`를 한 번 더 실행한다.
    6. 쓰지 않는 이미지 WARN이 있으면 아래 **쓰지 않는 이미지**를 실행한다.
-   7. `git -c core.quotepath=false status --short docs/handbook`에 `_archive-plan.json` 말고 바뀐 파일이 없고 `count`가 0이면 "반영할 것 없음"이라고 말하고 끝낸다.
+   7. `git -c core.quotepath=false status --short docs/handbook`에 `_archive-plan.json` 말고 바뀐 파일이 없고 `count`가 0이면 "반영할 것 없음"이라고 말하고 10단계로 간다.
 7. **검토 요청**
    - 메모를 반영했으면: `git -c core.quotepath=false status --short docs/handbook`와 `git -c core.quotepath=false diff --stat docs/handbook`를 보여주고, 바뀐 부분을 확인하라고 안내한다 (`git diff docs/handbook`). 6단계에서 고치지 않은 lint 결과도 보여준다. AskUserQuestion으로 묻는다: 승인 / 되돌리기.
      - **되돌리기**: 이번에 writer와 editor가 고친 파일은 `git restore`, 새로 만든 파일은 삭제한다. 1단계에서 이미 바뀌어 있던 파일은 되돌리지 않고, 직접 확인하라고 알린다. `python3 scripts/handbook/archive.py cancel`을 실행한다. 메모는 inbox에 그대로 남는다.
    - 메모가 없었으면: 6단계에서 고친 것과 고치지 않은 lint 결과를 보여주고 8단계로 간다. 따로 승인을 묻지 않는다 (커밋 단계에서 묻는다).
 8. **승인되면**: 메모를 반영했으면 `docs/handbook/_absorbed.json`을 쓴다 (skip된 메모는 빈 목록). `python3 scripts/handbook/archive.py move --absorbed docs/handbook/_absorbed.json`을 실행한다. 이어서 **커밋 단계**를 실행한다. 메시지는 반영한 메모와 직접 고친 내용으로 쓴다 (예: `메모 3개 반영 — 세션 TTL, 배포 절차`, `세션 TTL 문서의 만료 시간 수정`).
-9. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 마무리에서 고친 것, 아카이브 위치, 사람이 할 일, 커밋 결과를 보고한다. lint가 근거 파일이 바뀐 문서를 알렸으면 `python3 scripts/handbook/stale.py` 출력에서 없어진 파일이 있는 문서를 먼저, 그다음 개수가 많은 문서를 골라 최대 5개를 알린다. 그 문서를 코드와 대조할지는 사용자가 정한다 (`_style.md` 8장). `lint.py` 출력의 '키트' 항목에 새 키트 버전 안내가 있으면 그 설치 명령도 알린다. 설치는 사용자가 터미널에서 한다.
+9. **보고**: 반영한 메모 수, 고친 문서와 새 문서, 마무리에서 고친 것, 아카이브 위치, 사람이 할 일, 커밋 결과를 보고한다. lint가 근거 파일이 바뀐 문서를 알렸으면 `python3 scripts/handbook/stale.py` 출력에서 없어진 파일이 있는 문서를 먼저, 그다음 개수가 많은 문서를 골라 최대 5개를 알린다. 그 문서를 코드와 대조할지는 사용자가 정한다 (`_style.md` 8장).
+10. **키트 새 버전**: `lint.py` 출력의 '키트' 항목에 새 버전 안내가 있으면 AskUserQuestion으로 묻는다: "핸드북 키트를 v<새 버전>으로 갱신할까요?" 갱신 (Recommended) / 나중에. 갱신을 고르면 아래 **upgrade**를 실행한다. 안내가 없으면 묻지 않고 끝낸다.
+
+## upgrade (키트 새 버전 설치)
+키트의 스크립트, 명령, 작성 규칙을 새 버전으로 바꾼다. 핸드북 문서의 내용은 바꾸지 않는다.
+1. 사용자 홈의 `.wiki-kit.json`에서 `kit` 값(키트 폴더 경로)을 읽는다. 파일이 없거나 그 폴더에 `install.sh`가 없으면 키트 폴더의 경로를 묻는다.
+2. `git -C "<키트 폴더>" pull --no-rebase --ff-only`를 실행한다. 실패하면 오류를 보여주고, 키트 폴더에 이미 있는 버전으로 계속한다. 키트 폴더의 변경을 되돌리거나 stash하지 않는다.
+3. `python3 scripts/handbook/lint.py` 출력의 '키트' 항목을 확인한다. 새 버전 안내가 없으면 "이미 최신 버전(v<버전>)"이라고 말하고 끝낸다.
+4. `"<키트 폴더>/install.sh" .`을 실행한다. 출력의 변경 내역을 요약하고, 바뀐 파일을 보여준다.
+5. `commit_mode`에 따라 커밋한다. `ask`면 AskUserQuestion으로 "키트 파일을 커밋할까요?"라고 묻고, `always`면 묻지 않고, `never`면 커밋하지 않는다. 커밋은 `"<키트 폴더>/install.sh" . --commit`으로 한다. 이 명령은 키트 파일만 커밋한다. 커밋하지 못하면 출력에 나온 원인과 파일을 보여준다.
+6. 4단계의 출력에 `.kit-new` 파일이 있으면 원래 파일과 비교해서 옮길 부분을 보여주고, 옮길지 묻는다. 승인하면 원래 파일에 옮기고 그 `.kit-new` 파일을 지운다. 고친 파일은 5단계의 커밋과 섞지 않고 따로 커밋할지 묻는다.
+7. **보고**: 이전 버전과 새 버전, 커밋 결과, 남은 `.kit-new` 파일을 보고한다. push는 하지 않는다. 출력에 "이미 쓴 문서에 적용할 작성 규칙"이 있으면 `/handbook restyle`을, "Claude Code를 종료하고 다시 여세요"가 있으면 그 안내를 전한다.
 
 ## restyle [규칙 번호] (이미 쓴 문서에 작성 규칙 적용)
 키트를 갱신하면 설치 명령이 이미 쓴 문서에 다시 적용할 규칙을 `docs/handbook/_restyle.json`의 `pending`에 적는다. 이 명령은 그 규칙을 적용한다. 사실은 바꾸지 않고 문장과 frontmatter의 `summary`, `tags`만 고친다. 마지막에 알림 상자의 형식을 고치고 따로 커밋한다.
@@ -133,4 +145,4 @@ argument-hint: update | init | setup | restyle [규칙 번호] | plan | lint
 어느 문서도 쓰지 않는 이미지 목록을 보여주고 AskUserQuestion으로 묻는다: 지우기 / 남겨 두기. 지우기로 하면 `python3 scripts/handbook/assets.py --apply --delete-unused`를 실행한다. 묻지 않고 지우지 않는다.
 
 ## lint
-`python3 scripts/handbook/lint.py`를 실행하고 결과를 요약한다. 근거 파일이 바뀐 문서가 있으면 `python3 scripts/handbook/stale.py`도 실행해서 문서별 개수를 보여준다. 파일은 고치지 않는다. 고칠 것이 있거나 inbox에 메모가 있으면 `/handbook update`를 권한다.
+`python3 scripts/handbook/lint.py`를 실행하고 결과를 요약한다. 근거 파일이 바뀐 문서가 있으면 `python3 scripts/handbook/stale.py`도 실행해서 문서별 개수를 보여준다. 파일은 고치지 않는다. 고칠 것이 있거나 inbox에 메모가 있으면 `/handbook update`를, 키트 새 버전 안내가 있으면 `/handbook upgrade`를 권한다.

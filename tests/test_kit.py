@@ -416,6 +416,13 @@ class Installer(KitTest):
         self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? docs/memo.md\n")
         self.assertIn("핸드북 키트 설치 (v", self.git("log", "-1", "--format=%s"))
 
+    def test_lint_points_to_the_upgrade_command(self):
+        self.assertNotIn("/handbook upgrade", self.script("lint.py"))
+        self.make_old(self.root)
+        self.assertIn(f'→ /handbook upgrade (터미널에서는 "{KIT}/install.sh" . --commit)', self.script("lint.py").replace(os.sep, "/"))
+        self.ok([os.path.join(KIT, "install.sh"), ".", "--commit"])
+        self.assertNotIn("/handbook upgrade", self.script("lint.py"))
+
     def test_new_command_asks_to_reopen_claude_code(self):
         notice = "Claude Code를 종료하고 다시 여세요"
         self.assertNotIn(notice, self.installer(self.root))

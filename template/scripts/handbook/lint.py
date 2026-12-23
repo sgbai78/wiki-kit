@@ -360,7 +360,7 @@ def print_kit(cfg):
     print(f"\n== 키트 ==\n  설치된 버전 v{version}")
     latest, kit = kit_latest()
     if latest and isinstance(version, int) and latest > version:
-        print(f'  키트 저장소({kit})에 새 버전 v{latest} 있음 → 터미널에서 python3 "{kit}/install.py" .')
+        print(f'  새 버전 v{latest} 있음 → /handbook upgrade (터미널에서는 "{kit}/install.sh" . --commit)')
     if pending:
         print(f"  이미 쓴 문서에 적용하지 않은 작성 규칙: {', '.join(pending)} → /handbook restyle")
 
