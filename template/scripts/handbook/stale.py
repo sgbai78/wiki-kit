@@ -17,7 +17,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import load_config, md_files  # noqa: E402
 
 DEF = re.compile(r"^\[\^([\w-]+)\]: (.*)$", re.M)
-CHECKED = re.compile(r"(\d{4}-\d{2}-\d{2})(?:(?!\d{4}-\d{2}-\d{2}).)*?코드 확인((?:(?!\d{4}-\d{2}-\d{2}).)*)")
+# 파일 이름에 든 날짜는 확인 날짜로 세지 않음
+DATE = r"(?<![A-Za-z0-9_./@+-])\d{4}-\d{2}-\d{2}(?![A-Za-z0-9_/@+-]|\.[A-Za-z0-9])"
+CHECKED = re.compile(rf"({DATE})(?:(?!{DATE}).)*?코드 확인((?:(?!{DATE}).)*)")
 DETAIL = re.compile(r"\([^)]*\)|'[^']*'|`[^`]*`")
 PATH = re.compile(r"[\w.@+-]+(?:/[\w.@+-]*)+")
 PARTICLE = re.compile(r"(\.[A-Za-z0-9]+)[가-힣]+$")

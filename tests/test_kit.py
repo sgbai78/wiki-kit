@@ -510,6 +510,15 @@ class StaleEvidence(KitTest):
         self.assertIn("바뀐 근거 4개 (없어진 파일 1개)", self.script("stale.py"))
         self.assertIn("근거 파일이 바뀐 문서 1개", self.script("lint.py", ok=False).stdout)
 
+    def test_date_in_file_name_is_not_a_check_date(self):
+        self.commit_code(self.root, "lib/run_2026-11-28.jsonl", "1", "2026-12-01")
+        self.commit_code(self.root, "lib/2026-11-28/a.py", "1", "2026-12-01")
+        self.commit_code(self.root, "lib/new.py", "1", "2026-12-20")
+        self.doc(DEPLOY, "가[^1]", notes=(
+            "[^1]: 2026-12-10 코드 확인 lib/run_2026-11-28.jsonl, lib/2026-11-28/a.py, lib/new.py\n"))
+        self.assertEqual(re.findall(r"- (.*)", self.script("stale.py", DEPLOY)), [
+            "[^1] 2026-12-10 확인, 2026-12-20 변경: lib/new.py"])
+
     def test_project_in_subfolder_of_repository(self):
         repo = os.path.join(self.tmp, "mono")
         self.new_repo(repo)
